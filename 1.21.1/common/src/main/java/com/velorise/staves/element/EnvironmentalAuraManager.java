@@ -419,7 +419,6 @@ public final class EnvironmentalAuraManager {
                     INNATE_COOLDOWN_UNTIL.put(id, now + 20L); // 1.0s ICD
                     if (target.level() instanceof ServerLevel sl) {
                         if (canEmitReactionVisual(sl, target.position(), 2)) {
-                            // ParticleTypes.ELECTRIC_SPARK removed
                             sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.5F, 1.8F);
                         }
                         if (isEntitySubmergedInWater(target)) {

@@ -48,7 +48,6 @@ public final class ElementalTickManager {
             level.sendParticles(ParticleTypes.SNOWFLAKE, x, y, z, 1, 0.25D, 0.25D, 0.25D, 0.01D);
         }
         if (gauges.containsKey(Element.ELECTRO)) {
-            // ParticleTypes.ELECTRIC_SPARK removed
         }
         if (gauges.containsKey(Element.DENDRO) || QUICKEN_GAUGES.containsKey(target.getUUID())) {
             level.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, x, y, z, 1, 0.2D, 0.25D, 0.2D, 0.01D);

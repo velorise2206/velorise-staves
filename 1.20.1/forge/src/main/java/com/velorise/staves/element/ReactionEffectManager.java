@@ -81,7 +81,6 @@ public final class ReactionEffectManager {
             }
             case ELECTRO_CHARGED -> {
                 if (emitVisual) {
-                    // ParticleTypes.ELECTRIC_SPARK removed
                     level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.7F, 1.7F);
                 }
             }
@@ -116,7 +115,6 @@ public final class ReactionEffectManager {
             case SUPERCONDUCT -> {
                 if (emitVisual) {
                     level.sendParticles(ParticleTypes.SNOWFLAKE, pos.x, pos.y + 0.8D, pos.z, 10, 1.0D, 0.4D, 1.0D, 0.03D);
-                    // ParticleTypes.ELECTRIC_SPARK removed
                     level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PLAYER_HURT_FREEZE, SoundSource.PLAYERS, 0.8F, 1.2F);
                 }
                 long debuffEnd = level.getGameTime() + 240L; // 12 seconds Physical RES shred (-40% Physical RES)
@@ -225,7 +223,6 @@ public final class ReactionEffectManager {
         Vec3 pos = target.position();
         if (canEmitReactionVisual(level, pos, 2)) {
             level.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y + 0.5D, pos.z, 1, 0.1D, 0.1D, 0.1D, 0.0D);
-            // ParticleTypes.ELECTRIC_SPARK removed
             level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.8F, 1.1F);
         }
         EnvironmentalBlockManager.applyOverloadEnvironmentEffects(level, pos, 3.5D);
@@ -323,7 +320,6 @@ public final class ReactionEffectManager {
                 }
             }
             if (innateElements.contains(Element.ELECTRO)) {
-                // ParticleTypes.ELECTRIC_SPARK removed
                 ElectrifiedWaterManager.electrify(level, BlockPos.containing(center), powered ? 3.5D : 2.5D, 60, null, 1.5F);
             }
             if (innateElements.contains(Element.CRYO)) {

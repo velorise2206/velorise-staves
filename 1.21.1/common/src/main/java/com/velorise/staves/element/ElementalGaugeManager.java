@@ -992,7 +992,6 @@ public final class ElementalGaugeManager {
                     notifyResonanceReaction(ElementalReaction.AGGRAVATE, attacker, now);
                     NahidaManager.onElementalReactionOrCoreDamage(level, target, attacker);
                     if (attacker != null) com.velorise.staves.advancement.ModAdvancements.trigger(attacker, com.velorise.staves.advancement.ModAdvancements.EVENT_FIRST_REACTION);
-                    // ParticleTypes.ELECTRIC_SPARK removed
                     level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.8F, 1.6F);
                 }
                 if (!targetGauges.containsKey(Element.DENDRO) && !targetGauges.containsKey(Element.HYDRO) && !targetGauges.containsKey(Element.PYRO) && !targetGauges.containsKey(Element.CRYO)) {

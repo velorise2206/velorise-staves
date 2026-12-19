@@ -1097,7 +1097,6 @@ public final class ArcaneStaffEvents {
             target.clearFire();
         }
         DendroCoreManager.checkReactionsNear(level, hit, radius, Element.ELECTRO, owner);
-        // ParticleTypes.ELECTRIC_SPARK removed
         level.playSound(null, hit.x, hit.y, hit.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.0F, 1.0F);
     }
 
@@ -1121,7 +1120,6 @@ public final class ArcaneStaffEvents {
             freezeWaterNear(level, hitPos, 2);
         }
         if (elements.contains(Element.ELECTRO)) {
-            // ParticleTypes.ELECTRIC_SPARK removed
         }
     }
 

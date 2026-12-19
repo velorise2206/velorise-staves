@@ -2152,7 +2152,6 @@ public final class ArcaneStaffItem extends Item {
 
         // Draw horizontal primary arc from staff tip to target
         drawJaggedArc(level, start, strikePos, isNetherite ? 0.35D : 0.20D);
-        // ParticleTypes.ELECTRIC_SPARK removed
 
         // High-voltage electric crackle sound (throttled to every 10 ticks)
         if (elapsed % 10 == 0) {

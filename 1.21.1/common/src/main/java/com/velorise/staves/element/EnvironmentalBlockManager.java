@@ -275,7 +275,6 @@ public final class EnvironmentalBlockManager {
 
                 // Overloaded detonation visuals & sound
                 level.sendParticles(ParticleTypes.EXPLOSION, blockCenter.x, blockCenter.y, blockCenter.z, 1, 0.1D, 0.1D, 0.1D, 0.0D);
-                // ParticleTypes.ELECTRIC_SPARK removed
                 level.sendParticles(ParticleTypes.FLAME, blockCenter.x, blockCenter.y, blockCenter.z, 12, 0.3D, 0.3D, 0.3D, 0.04D);
                 level.playSound(null, blockCenter.x, blockCenter.y, blockCenter.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 0.75F, 1.35F);
                 level.playSound(null, blockCenter.x, blockCenter.y, blockCenter.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 1.0F, 1.1F);
@@ -316,7 +315,6 @@ public final class EnvironmentalBlockManager {
             Vec3 endPt = rodCenter.add(Math.cos(angle) * dist, (level.random.nextDouble() - 0.5D) * 0.8D, Math.sin(angle) * dist);
             ElectrifiedWaterManager.drawElectricArc(level, rodCenter, endPt, 0.25D, true);
         }
-        // ParticleTypes.ELECTRIC_SPARK removed
         level.playSound(null, rodCenter.x, rodCenter.y, rodCenter.z,
                 SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, 0.9F, 1.65F);
 
@@ -581,7 +579,6 @@ public final class EnvironmentalBlockManager {
                         );
                         Vec3 targetPos = living.position().add(0, living.getBbHeight() * 0.5D, 0);
                         ElectrifiedWaterManager.drawElectricArc(level, portPos, targetPos, 0.12D, false);
-                        // ParticleTypes.ELECTRIC_SPARK removed
                     }
                 }
             }
@@ -643,7 +640,6 @@ public final class EnvironmentalBlockManager {
                 Vec3 end = living.position().add(0, living.getBbHeight() * (0.35D + level.random.nextDouble() * 0.4D), 0);
                 ElectrifiedWaterManager.drawElectricArc(level, start, end, 0.24D, true);
             }
-            // ParticleTypes.ELECTRIC_SPARK removed
         }
         if (touchingSoulCampfire) {
             ElementalGaugeManager.applyElement(level, living, Element.PYRO, 2.0F, null, 0.0F);
@@ -681,7 +677,6 @@ public final class EnvironmentalBlockManager {
 
                 Vec3 end = living.position().add(0, living.getBbHeight() * 0.5D, 0);
                 ElectrifiedWaterManager.drawElectricArc(level, Vec3.atCenterOf(amethystZapPos), end, 0.15D, false);
-                // ParticleTypes.ELECTRIC_SPARK removed
                 level.playSound(null, amethystZapPos.getX(), amethystZapPos.getY(), amethystZapPos.getZ(),
                         SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.6F);
                 level.playSound(null, living.getX(), living.getY(), living.getZ(),
@@ -789,7 +784,6 @@ public final class EnvironmentalBlockManager {
         TESLA_COIL_OVERCHARGE_UNTIL.put(immutableRod, Math.max(currentUntil != null ? currentUntil : 0L, newUntil));
         if (freshActivation) {
             Vec3 tip = Vec3.atCenterOf(immutableRod).add(0.0D, 0.35D, 0.0D);
-            // ParticleTypes.ELECTRIC_SPARK removed
             for (ServerPlayer sp : level.getEntitiesOfClass(ServerPlayer.class, new AABB(immutableRod).inflate(24.0D), p -> p.isAlive() && !p.isSpectator())) {
                 com.velorise.staves.advancement.ModAdvancements.trigger(sp, com.velorise.staves.advancement.ModAdvancements.EVENT_TESLA_COIL);
             }
@@ -834,7 +828,6 @@ public final class EnvironmentalBlockManager {
         );
 
         if (overcharged && (now % 10L == 0L)) {
-            // ParticleTypes.ELECTRIC_SPARK removed
         }
 
         long intervalTicks = overcharged ? 20L : 40L;
@@ -948,7 +941,6 @@ public final class EnvironmentalBlockManager {
                         arcEnd = struck.getBoundingBox().getCenter();
                         ElementalGaugeManager.applyElementBypassIcd(level, struck, Element.ELECTRO, electroU, null, boltDamage);
                         MobHazardAvoidanceManager.reportReactionOrHazard(struck, null, origin, Element.ELECTRO, null);
-                        // ParticleTypes.ELECTRIC_SPARK removed
                         break;
                     }
 
@@ -962,11 +954,9 @@ public final class EnvironmentalBlockManager {
 
             if (arcEnd.distanceToSqr(origin) >= 0.35D) {
                 ElectrifiedWaterManager.drawElectricArc(level, origin, arcEnd, overcharged ? 0.30D : 0.24D, true);
-                // ParticleTypes.ELECTRIC_SPARK removed
             }
         }
 
-        // ParticleTypes.ELECTRIC_SPARK removed
         level.playSound(null, origin.x, origin.y, origin.z,
                 SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS,
                 overcharged ? 0.38F : 0.25F, overcharged ? 1.75F : 1.9F);
@@ -1078,7 +1068,6 @@ public final class EnvironmentalBlockManager {
             if (level.getFluidState(p).is(FluidTags.WATER) || st.is(Blocks.WATER) || st.is(Blocks.WATER_CAULDRON)) {
                 hitWater = true;
                 if (level.random.nextFloat() < 0.25F) {
-                    // ParticleTypes.ELECTRIC_SPARK removed
                 }
             } else if (st.is(Blocks.FIRE) || st.is(Blocks.SOUL_FIRE) || st.is(Blocks.LAVA)
                     || (st.getBlock() instanceof CampfireBlock && st.hasProperty(CampfireBlock.LIT) && st.getValue(CampfireBlock.LIT))) {

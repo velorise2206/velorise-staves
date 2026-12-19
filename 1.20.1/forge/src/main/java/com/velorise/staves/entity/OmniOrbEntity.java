@@ -259,7 +259,6 @@ public class OmniOrbEntity extends ThrowableProjectile {
                 this.zappedEntities.add(target.getUUID());
                 Vec3 arcEnd = hitPt.lerp(center, 0.45D);
                 ElectrifiedWaterManager.drawElectricArc(level, orbPt, arcEnd, 0.18D, true);
-                // ParticleTypes.ELECTRIC_SPARK removed
                 level.playSound(null, orbPt.x, orbPt.y, orbPt.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.25F, 1.9F);
                 ElementalGaugeManager.applyElement(level, target, Element.ELECTRO, zapU, attacker, zapDmg);
             }

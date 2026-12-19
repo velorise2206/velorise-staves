@@ -295,7 +295,6 @@ public final class RaidenManager {
             double pz = center.z + Math.sin(angle) * (radius * 0.6D);
             level.sendParticles(electroDust, px, center.y, pz, 1, 0.05D, 0.05D, 0.05D, 0.01D);
         }
-        // ParticleTypes.ELECTRIC_SPARK removed
         Vec3 frontEyePos = center.add(player.getLookAngle().scale(1.2D));
         level.sendParticles(ParticleTypes.END_ROD, frontEyePos.x, frontEyePos.y + 0.2D, frontEyePos.z, 10, 0.35D, 0.35D, 0.35D, 0.05D);
         sendRaidenSlashArc(level, frontEyePos, player.getLookAngle(), 0, false, false, isNetherite ? 2.6D : 1.9D, player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT);
@@ -354,7 +353,6 @@ public final class RaidenManager {
 
         DustParticleOptions chargeGlow = isNetherite ? RAIDEN_CHARGE_DUST_NETH : RAIDEN_CHARGE_DUST_STD;
         level.sendParticles(chargeGlow, player.getX(), player.getY() + 1.15D, player.getZ(), 12, 0.28D, 0.25D, 0.28D, 0.02D);
-        // ParticleTypes.ELECTRIC_SPARK removed
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.9F, 1.4F);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.85F, 1.35F);
         syncRaidenState(player, now);
@@ -478,7 +476,6 @@ public final class RaidenManager {
             double t = i / 10.0D;
             Vec3 arcPos = slashCenter.add(right.scale(t * aoeRadius)).add(0.0D, Math.cos(t * 1.4D) * 0.6D - 0.3D, 0.0D);
             level.sendParticles(violetSlash, arcPos.x, arcPos.y, arcPos.z, 2, 0.1D, 0.1D, 0.1D, 0.02D);
-            // ParticleTypes.ELECTRIC_SPARK removed
         }
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.0F, 1.15F);
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.65F, 1.70F);
@@ -542,7 +539,6 @@ public final class RaidenManager {
         }
 
 
-        // ParticleTypes.ELECTRIC_SPARK removed
         double eyeSpan = isNetherite ? 1.35D : 1.0D; // Kéo dài gấp rưỡi (1.5x) từ 2/3 span lên 1.0 span
         sendRaidenSlashArc(level, pos, attacker.getLookAngle(), 1, false, false, eyeSpan, attacker.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT, true);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 0.35F, 1.8F);
@@ -601,7 +597,6 @@ public final class RaidenManager {
         cutWildGrassAlongSlash(level, attacker, hitPos, isNetherite ? 3.5D : 2.5D);
         sendRaidenSlashArc(level, hitPos, attacker.getLookAngle(), comboStep, false, isCharged, (isNetherite ? 2.4D : 1.75D) * (isCharged ? 1.3D : 1.0D), attacker.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT);
 
-        // ParticleTypes.ELECTRIC_SPARK removed
         level.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, isCharged ? 0.65F : 0.48F, isCharged ? 1.55F : 1.85F);
         level.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, isCharged ? 0.55F : 0.40F, isCharged ? 1.65F : 1.95F);
         return outDamage[0];
@@ -851,10 +846,8 @@ public final class RaidenManager {
             if (isCharged) {
                 Vec3 farSlashPos = player.getEyePosition().add(look.scale(reach * 0.85D)).add(0.0D, -0.15D, 0.0D);
                 sendRaidenSlashArc(level, farSlashPos, look, (comboStep + 2) % 4, false, true, (isNetherite ? 2.6D : 2.0D) * 1.3D, player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT);
-                // ParticleTypes.ELECTRIC_SPARK removed
             }
 
-            // ParticleTypes.ELECTRIC_SPARK removed
             level.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, isCharged ? 0.65F : 0.48F, isCharged ? 1.55F : 1.85F);
             level.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, isCharged ? 0.55F : 0.40F, isCharged ? 1.65F : 1.95F);
         });
@@ -889,7 +882,6 @@ public final class RaidenManager {
                         DustParticleOptions aura = neth ? RAIDEN_AURA_DUST_NETH : RAIDEN_AURA_DUST_STD;
                         sl.sendParticles(aura, player.getX(), player.getY() + 1.05D, player.getZ(), 3, 0.35D, 0.4D, 0.35D, 0.01D);
                         sl.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.05D, player.getZ(), 1, 0.25D, 0.35D, 0.25D, 0.01D);
-                        // ParticleTypes.ELECTRIC_SPARK removed
                     }
                 }
             }
