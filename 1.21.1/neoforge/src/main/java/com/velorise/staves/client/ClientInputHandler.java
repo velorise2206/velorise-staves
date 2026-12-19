@@ -141,7 +141,19 @@ public final class ClientInputHandler {
         }
 
         @SubscribeEvent
+        public static void onRegisterAdditionalModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+            for (net.minecraft.resources.ResourceLocation id : HandheldWeaponModelRegistry.ALL_MODEL_LOCATIONS) {
+                event.register(net.minecraft.client.resources.model.ModelResourceLocation.standalone(id));
+            }
+        }
+
+        @SubscribeEvent
         public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+            HandheldWeaponModelRegistry.setModelResolver(id ->
+                    net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(
+                            net.minecraft.client.resources.model.ModelResourceLocation.standalone(id)
+                    )
+            );
             event.enqueueWork(() -> {
                 net.minecraft.resources.ResourceLocation pullId = net.minecraft.resources.ResourceLocation.withDefaultNamespace("pull");
                 net.minecraft.resources.ResourceLocation pullingId = net.minecraft.resources.ResourceLocation.withDefaultNamespace("pulling");

@@ -29,7 +29,8 @@
     "ItemInHandRendererMixin",
     "MinecraftMixin",
     "GuiMixin",
-    "LocalPlayerMixin"
+    "LocalPlayerMixin",
+    "ItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

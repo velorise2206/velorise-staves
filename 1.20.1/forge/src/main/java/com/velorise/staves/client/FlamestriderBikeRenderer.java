@@ -46,6 +46,13 @@ public class FlamestriderBikeRenderer extends EntityRenderer<FlamestriderBikeEnt
     }
 
     @SubscribeEvent
+    public static void onRegisterAdditionalModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+        for (net.minecraft.resources.ResourceLocation id : HandheldWeaponModelRegistry.ALL_MODEL_LOCATIONS) {
+            event.register(id);
+        }
+    }
+
+    @SubscribeEvent
     public static void onClientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             net.minecraft.resources.ResourceLocation pullId = new net.minecraft.resources.ResourceLocation("pull");

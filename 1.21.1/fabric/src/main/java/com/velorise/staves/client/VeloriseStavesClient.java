@@ -906,6 +906,13 @@ public final class VeloriseStavesClient implements ClientModInitializer {
                     (stack, level, entity, seed) -> (entity != null && ClientAuraTracker.isTsaritsaSpearStance(entity.getId())) ? 1.0F : 0.0F);
         }
 
+        net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin.register(pluginContext ->
+                pluginContext.addModels(HandheldWeaponModelRegistry.ALL_MODEL_LOCATIONS)
+        );
+        HandheldWeaponModelRegistry.setModelResolver(id ->
+                net.minecraft.client.Minecraft.getInstance().getModelManager().getModel(id)
+        );
+
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ClientAuraTracker.clear();
             com.velorise.staves.element.ElementalResonanceManager.clearClientState();
