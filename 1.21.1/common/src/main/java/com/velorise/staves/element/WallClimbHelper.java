@@ -91,8 +91,25 @@ public final class WallClimbHelper {
         if (level == null || pos == null || outwardNormal == null) return false;
         BlockState state = level.getBlockState(pos);
         if (state.isAir() || state.is(BlockTags.CLIMBABLE)) return false;
-        if (state.getCollisionShape(level, pos).isEmpty()) return false;
-        return state.isFaceSturdy(level, pos, outwardNormal);
+        var shape = state.getCollisionShape(level, pos);
+        if (shape.isEmpty()) return false;
+        if (state.isFaceSturdy(level, pos, outwardNormal)) return true;
+        if (state.is(BlockTags.LEAVES)) return true;
+        // Exclude thin non-wall fixtures (fences, gates, walls, doors, trapdoors)
+        if (state.is(BlockTags.FENCES)
+                || state.is(BlockTags.FENCE_GATES)
+                || state.is(BlockTags.WALLS)
+                || state.is(BlockTags.DOORS)
+                || state.is(BlockTags.TRAPDOORS)) {
+            return false;
+        }
+        // Accept full-footprint partial-height solid blocks (bottom/top slabs, stairs, paths, enchanting tables, etc.)
+        // while rejecting thin glass panes, iron bars, carpets, and pressure plates.
+        AABB bounds = shape.bounds();
+        double widthX = bounds.maxX - bounds.minX;
+        double widthZ = bounds.maxZ - bounds.minZ;
+        double heightY = bounds.maxY - bounds.minY;
+        return widthX >= 0.85D && widthZ >= 0.85D && heightY >= 0.45D;
     }
 
     public static boolean isGeoConstructAt(Level level, double x, double y, double z) {
@@ -156,7 +173,9 @@ public final class WallClimbHelper {
             double probeY = player.getY() + py;
             BlockPos candidate = BlockPos.containing(sampleX, probeY, sampleZ);
             if (isSturdyClimbableFace(level, candidate, wallNormalFace)) {
-                topSurfaceY = candidate.getY() + 1.0D;
+                var shape = level.getBlockState(candidate).getCollisionShape(level, candidate);
+                double maxY = shape.isEmpty() ? 1.0D : shape.max(Direction.Axis.Y);
+                topSurfaceY = candidate.getY() + (maxY > 0.0D ? maxY : 1.0D);
                 break;
             }
             double geoTop = findGeoConstructTopY(level, sampleX, probeY, sampleZ);

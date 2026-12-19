@@ -16,6 +16,13 @@ public final class ClientMovementTracker {
     private static int localDashChainCount = 0;
     private static int localDashChainResetTicks = 0;
     private static boolean localSteveWallClimbing = false;
+    private static int localExternalWindCurrentGraceTicks = 0;
+
+    public static void grantExternalWindCurrentGrace(int ticks) {
+        if (ticks > localExternalWindCurrentGraceTicks) {
+            localExternalWindCurrentGraceTicks = ticks;
+        }
+    }
     private static double localWallVelX = 0.0D;
     private static double localWallVelY = 0.0D;
     private static double localWallVelZ = 0.0D;
@@ -199,9 +206,15 @@ public final class ClientMovementTracker {
             boolean wallClimbingNow = localSteveWallClimbing || localMovementState.isWallState();
             boolean sprintingNow = !glidingNow && !wallClimbingNow && player.isSprinting() && !player.getAbilities().flying
                     && player.getVehicle() == null && !isXilonenSkating(pid) && !blocked;
+            if (localExternalWindCurrentGraceTicks > 0) {
+                localExternalWindCurrentGraceTicks--;
+            }
             if (glidingNow) {
-                float drain = com.velorise.staves.element.VentiManager.hasVentiWeapon(player) ? 0.15F : 0.30F;
-                localStamina = Math.max(0.0F, localStamina - drain);
+                boolean ridingUpdraft = localExternalWindCurrentGraceTicks > 0 || player.getDeltaMovement().y > 0.05D;
+                if (!ridingUpdraft) {
+                    float drain = com.velorise.staves.element.VentiManager.hasVentiWeapon(player) ? 0.15F : 0.30F;
+                    localStamina = Math.max(0.0F, localStamina - drain);
+                }
                 localStaminaRegenDelayTicks = 25;
                 if (localStamina <= 0.0F) {
                     localStamina = 0.0F;
@@ -518,9 +531,19 @@ public final class ClientMovementTracker {
         net.minecraft.core.Direction wallFace = com.velorise.staves.element.WallClimbHelper.findClimbWall(
                 player, com.velorise.staves.element.WallClimbHelper.CLIENT_WALL_PROBE_DIST, localWallNormalFace);
 
+        net.minecraft.world.phys.Vec3 camLook = player.getLookAngle();
+        double camLookLen = Math.hypot(camLook.x, camLook.z);
+        double camLookX = camLookLen > 1.0E-4D ? (camLook.x / camLookLen) : 0.0D;
+        double camLookZ = camLookLen > 1.0E-4D ? (camLook.z / camLookLen) : 0.0D;
+
         if (!localSteveWallClimbing) {
             boolean enoughToStart = !customStamina || creative || (!localStaminaExhausted && !localExhaustedClimbFall && localStamina >= 5.0F);
-            boolean wantsAttach = localPostMantleCooldownTicks <= 0 && wallFace != null && !sneakDown && enoughToStart
+            boolean facingIntoWall = false;
+            if (wallFace != null) {
+                net.minecraft.core.Direction attachInward = wallFace.getOpposite();
+                facingIntoWall = (camLookX * attachInward.getStepX() + camLookZ * attachInward.getStepZ()) > 0.0D;
+            }
+            boolean wantsAttach = localPostMantleCooldownTicks <= 0 && wallFace != null && facingIntoWall && !sneakDown && enoughToStart
                     && fwdIn > 0.10F;
             if (wantsAttach) {
                 localSteveWallClimbing = true;
@@ -587,8 +610,27 @@ public final class ClientMovementTracker {
         entry.wallNormalFace = wallFace;
         localMoveElapsedTicks++;
 
+        // Direction-aware wall climb release & hop-off:
+        // Only climb up when camera look is inside the 180-degree hemisphere facing into the wall (dot > 0).
+        // Pressing W while looking away from the wall detaches cleanly with a small hop in the look direction.
+        net.minecraft.core.Direction activeInward = wallFace.getOpposite();
+        double lookDotIntoWall = camLookX * activeInward.getStepX() + camLookZ * activeInward.getStepZ();
+        if (fwdIn > 0.10F && lookDotIntoWall <= 0.0D) {
+            exitLocalWallClimb(player, false);
+            localPostMantleCooldownTicks = 6;
+            double hopHoriz = 0.28D;
+            double hopY = 0.34D;
+            player.setDeltaMovement(
+                    camLookX * hopHoriz + wallFace.getStepX() * 0.08D,
+                    hopY,
+                    camLookZ * hopHoriz + wallFace.getStepZ() * 0.08D
+            );
+            player.fallDistance = 0.0F;
+            return;
+        }
+
         // ParCool! ClimbUp enforced 2-phase cubic-eased trajectory onto the ledge top:
-        if (fwdIn > 0.10F) {
+        if (fwdIn > 0.10F && lookDotIntoWall > 0.0D) {
             double ledgeTopY = com.velorise.staves.element.WallClimbHelper.findLedgeTopY(player, wallFace);
             if (!Double.isNaN(ledgeTopY)) {
                 net.minecraft.core.Direction inward = wallFace.getOpposite();

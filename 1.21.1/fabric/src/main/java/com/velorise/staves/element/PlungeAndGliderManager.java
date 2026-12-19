@@ -74,6 +74,8 @@ public final class PlungeAndGliderManager {
         public long wallJumpGraceUntilTick = 0L;
         public int wallLostTicks = 0;
         public boolean exhaustedClimbFall = false;
+        public long externalWindCurrentUntilTick = -100L;
+        public double externalWindLiftY = 0.36D;
     }
 
     private static final Map<UUID, AirState> STATES = new ConcurrentHashMap<>();
@@ -355,6 +357,63 @@ public final class PlungeAndGliderManager {
         }
     }
 
+    /**
+     * External soft-compat Wind Current handler invoked via VeloriseElementAPI.applyWindCurrent.
+     * Supports smooth upward lift, Wind Glider auto-deploy when unlocked, and stamina-drain exemption.
+     */
+    public static void applyExternalWindCurrent(Player player, double targetLiftY, int graceTicks) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return;
+        if (!StavesConfig.isEnableWindGlider()) return;
+        if (player.getVehicle() != null || player.isInWater() || player.isInLava() || player.getAbilities().flying) {
+            return;
+        }
+        int clampedGrace = Math.max(2, Math.min(200, graceTicks));
+        double clampedLift = Math.max(0.08D, Math.min(0.75D, targetLiftY));
+        if (player.level().isClientSide()) {
+            com.velorise.staves.client.ClientMovementTracker.grantExternalWindCurrentGrace(clampedGrace);
+            return;
+        }
+        if (!(player instanceof ServerPlayer sp)) return;
+        long now = sp.level().getGameTime();
+        AirState st = STATES.computeIfAbsent(sp.getUUID(), k -> new AirState());
+        st.externalWindCurrentUntilTick = Math.max(st.externalWindCurrentUntilTick, now + clampedGrace);
+        st.externalWindLiftY = clampedLift;
+
+        if (!st.gliding && !st.plunging && isWindGliderUnlocked(sp)) {
+            if (!sp.onGround() || clampedLift >= 0.22D) {
+                if (st.wallClimbing) {
+                    exitServerWallClimb(sp, st, false);
+                }
+                if (sp.isFallFlying()) {
+                    sp.stopFallFlying();
+                }
+                st.gliding = true;
+                st.exhaustedClimbFall = false;
+                st.actionState = MovementActionState.GLIDING;
+                st.stateElapsedTicks = 0;
+                st.gliderOpenedTick = now;
+                sp.setOnGround(false);
+                ModNetwork.sendStaffAnimation(sp, com.velorise.staves.client.ClientAuraTracker.ANIM_GLIDER_START);
+                sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.ARMOR_EQUIP_ELYTRA.value(), SoundSource.PLAYERS, 0.75F, 1.25F);
+            }
+        }
+
+        if (st.gliding || !sp.onGround() || clampedLift >= 0.22D) {
+            Vec3 dv = sp.getDeltaMovement();
+            Vec3 look = sp.getLookAngle();
+            Vec3 horiz = new Vec3(look.x, 0.0D, look.z);
+            if (horiz.lengthSqr() > 1.0E-4D) horiz = horiz.normalize();
+            double targetX = Mth.lerp(0.15D, dv.x, horiz.x * 0.42D);
+            double targetZ = Mth.lerp(0.15D, dv.z, horiz.z * 0.42D);
+            double nextY = Math.max(dv.y, clampedLift);
+            sp.setDeltaMovement(targetX, nextY, targetZ);
+            sp.setOnGround(false);
+            sp.fallDistance = 0.0F;
+            sp.hasImpulse = true;
+            sp.connection.send(new ClientboundSetEntityMotionPacket(sp));
+        }
+    }
+
     public static MovementActionState.MovementLayer resolveMovementLayer(Player player) {
         if (player == null) return MovementActionState.MovementLayer.UNIVERSAL_AIR_MOVE;
         if (player.getVehicle() instanceof FlamestriderBikeEntity || player.getVehicle() != null) {
@@ -579,14 +638,16 @@ public final class PlungeAndGliderManager {
                         ModNetwork.sendStaffAnimation(player, com.velorise.staves.client.ClientAuraTracker.ANIM_GLIDER_START);
                     }
                     boolean inUpdraft = ElementalGaugeManager.isInsideAnemoUpdraft(level, player.position());
-                    if (inUpdraft) {
+                    boolean inExternalCurrent = now <= st.externalWindCurrentUntilTick;
+                    if (inUpdraft || inExternalCurrent) {
                         Vec3 dv = player.getDeltaMovement();
                         Vec3 look = player.getLookAngle();
                         Vec3 horiz = new Vec3(look.x, 0.0D, look.z);
                         if (horiz.lengthSqr() > 1.0E-4D) horiz = horiz.normalize();
                         double targetX = Mth.lerp(0.18D, dv.x, horiz.x * 0.48D);
                         double targetZ = Mth.lerp(0.18D, dv.z, horiz.z * 0.48D);
-                        player.setDeltaMovement(targetX, 0.38D, targetZ);
+                        double liftY = inUpdraft ? 0.38D : Math.max(dv.y, st.externalWindLiftY);
+                        player.setDeltaMovement(targetX, liftY, targetZ);
                         player.hasImpulse = true;
                         player.connection.send(new ClientboundSetEntityMotionPacket(player));
                     }

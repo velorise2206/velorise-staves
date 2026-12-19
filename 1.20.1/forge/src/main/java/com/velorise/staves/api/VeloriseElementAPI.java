@@ -246,4 +246,19 @@ public final class VeloriseElementAPI {
         if (target == null) return;
         ElementalTickManager.clearEntityStateInternal(target);
     }
+
+    // =========================================================================
+    // 6. WIND GLIDER & UPDRAFT SOFT-COMPAT API
+    // =========================================================================
+
+    /**
+     * Soft-compat Wind Current hook for external addons (e.g., reflection-based
+     * updraft entities). Auto-deploys the Wind Glider if unlocked, applies smooth
+     * upward lift toward {@code targetLiftY}, and grants temporary stamina-drain
+     * exemption for {@code graceTicks}.
+     */
+    public static void applyWindCurrent(@Nullable net.minecraft.world.entity.player.Player player, double targetLiftY, int graceTicks) {
+        if (player == null) return;
+        com.velorise.staves.element.PlungeAndGliderManager.applyExternalWindCurrent(player, targetLiftY, graceTicks);
+    }
 }
