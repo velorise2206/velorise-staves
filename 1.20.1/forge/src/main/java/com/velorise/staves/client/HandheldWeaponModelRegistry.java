@@ -11,9 +11,9 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /**
- * Resolves extended 3D handheld weapon models (*_in_hand.json) on Forge 1.20.1
- * when weapons are rendered in first-person or third-person hands while keeping
- * 16x16 icons for GUI, ground, and item frames.
+ * Resolves extended pixel-art handheld weapon models (*_in_hand.json) when weapons
+ * are rendered in first-person or third-person hands while preserving 16x16 icons
+ * for GUI, ground, and item frames.
  */
 public final class HandheldWeaponModelRegistry {
     public static final ResourceLocation ENGULFING_LIGHTNING_HAND =
@@ -32,6 +32,44 @@ public final class HandheldWeaponModelRegistry {
             new ResourceLocation("velorise_staves", "item/tsaritsa_spear_in_hand");
     public static final ResourceLocation NETHERITE_TSARITSA_SPEAR_HAND =
             new ResourceLocation("velorise_staves", "item/netherite_tsaritsa_spear_in_hand");
+    public static final ResourceLocation SPLENDOR_HAND =
+            new ResourceLocation("velorise_staves", "item/splendor_of_tranquil_waters_in_hand");
+    public static final ResourceLocation NETHERITE_SPLENDOR_HAND =
+            new ResourceLocation("velorise_staves", "item/netherite_splendor_of_tranquil_waters_in_hand");
+
+    public static final ResourceLocation TSARITSA_BOW_HAND =
+            new ResourceLocation("velorise_staves", "item/tsaritsa_bow_in_hand");
+    public static final ResourceLocation TSARITSA_BOW_HAND_PULL_0 =
+            new ResourceLocation("velorise_staves", "item/tsaritsa_bow_in_hand_pulling_0");
+    public static final ResourceLocation TSARITSA_BOW_HAND_PULL_1 =
+            new ResourceLocation("velorise_staves", "item/tsaritsa_bow_in_hand_pulling_1");
+    public static final ResourceLocation TSARITSA_BOW_HAND_PULL_2 =
+            new ResourceLocation("velorise_staves", "item/tsaritsa_bow_in_hand_pulling_2");
+    public static final ResourceLocation NETHERITE_TSARITSA_BOW_HAND =
+            new ResourceLocation("velorise_staves", "item/netherite_tsaritsa_bow_in_hand");
+    public static final ResourceLocation NETHERITE_TSARITSA_BOW_HAND_PULL_0 =
+            new ResourceLocation("velorise_staves", "item/netherite_tsaritsa_bow_in_hand_pulling_0");
+    public static final ResourceLocation NETHERITE_TSARITSA_BOW_HAND_PULL_1 =
+            new ResourceLocation("velorise_staves", "item/netherite_tsaritsa_bow_in_hand_pulling_1");
+    public static final ResourceLocation NETHERITE_TSARITSA_BOW_HAND_PULL_2 =
+            new ResourceLocation("velorise_staves", "item/netherite_tsaritsa_bow_in_hand_pulling_2");
+
+    public static final ResourceLocation DAYBREAK_BOW_HAND =
+            new ResourceLocation("velorise_staves", "item/the_daybreak_chronicles_in_hand");
+    public static final ResourceLocation DAYBREAK_BOW_HAND_PULL_0 =
+            new ResourceLocation("velorise_staves", "item/the_daybreak_chronicles_in_hand_pulling_0");
+    public static final ResourceLocation DAYBREAK_BOW_HAND_PULL_1 =
+            new ResourceLocation("velorise_staves", "item/the_daybreak_chronicles_in_hand_pulling_1");
+    public static final ResourceLocation DAYBREAK_BOW_HAND_PULL_2 =
+            new ResourceLocation("velorise_staves", "item/the_daybreak_chronicles_in_hand_pulling_2");
+    public static final ResourceLocation NETHERITE_DAYBREAK_BOW_HAND =
+            new ResourceLocation("velorise_staves", "item/netherite_the_daybreak_chronicles_in_hand");
+    public static final ResourceLocation NETHERITE_DAYBREAK_BOW_HAND_PULL_0 =
+            new ResourceLocation("velorise_staves", "item/netherite_the_daybreak_chronicles_in_hand_pulling_0");
+    public static final ResourceLocation NETHERITE_DAYBREAK_BOW_HAND_PULL_1 =
+            new ResourceLocation("velorise_staves", "item/netherite_the_daybreak_chronicles_in_hand_pulling_1");
+    public static final ResourceLocation NETHERITE_DAYBREAK_BOW_HAND_PULL_2 =
+            new ResourceLocation("velorise_staves", "item/netherite_the_daybreak_chronicles_in_hand_pulling_2");
 
     public static final List<ResourceLocation> ALL_MODEL_LOCATIONS = List.of(
             ENGULFING_LIGHTNING_HAND,
@@ -41,7 +79,25 @@ public final class HandheldWeaponModelRegistry {
             THOUSAND_BLAZING_SUNS_HAND,
             NETHERITE_THOUSAND_BLAZING_SUNS_HAND,
             TSARITSA_SPEAR_HAND,
-            NETHERITE_TSARITSA_SPEAR_HAND
+            NETHERITE_TSARITSA_SPEAR_HAND,
+            SPLENDOR_HAND,
+            NETHERITE_SPLENDOR_HAND,
+            TSARITSA_BOW_HAND,
+            TSARITSA_BOW_HAND_PULL_0,
+            TSARITSA_BOW_HAND_PULL_1,
+            TSARITSA_BOW_HAND_PULL_2,
+            NETHERITE_TSARITSA_BOW_HAND,
+            NETHERITE_TSARITSA_BOW_HAND_PULL_0,
+            NETHERITE_TSARITSA_BOW_HAND_PULL_1,
+            NETHERITE_TSARITSA_BOW_HAND_PULL_2,
+            DAYBREAK_BOW_HAND,
+            DAYBREAK_BOW_HAND_PULL_0,
+            DAYBREAK_BOW_HAND_PULL_1,
+            DAYBREAK_BOW_HAND_PULL_2,
+            NETHERITE_DAYBREAK_BOW_HAND,
+            NETHERITE_DAYBREAK_BOW_HAND_PULL_0,
+            NETHERITE_DAYBREAK_BOW_HAND_PULL_1,
+            NETHERITE_DAYBREAK_BOW_HAND_PULL_2
     );
 
     private HandheldWeaponModelRegistry() {}
@@ -93,13 +149,44 @@ public final class HandheldWeaponModelRegistry {
         if (kind == ArcaneStaffItem.Kind.TSARITSA_SPEAR) {
             return netherite ? NETHERITE_TSARITSA_SPEAR_HAND : TSARITSA_SPEAR_HAND;
         }
+        if (kind == ArcaneStaffItem.Kind.SPLENDOR) {
+            return netherite ? NETHERITE_SPLENDOR_HAND : SPLENDOR_HAND;
+        }
         if (kind == ArcaneStaffItem.Kind.TSARITSA_BOW) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null
-                    && (mc.player.getMainHandItem() == stack || mc.player.getOffhandItem() == stack)
-                    && ClientAuraTracker.isTsaritsaSpearStance(mc.player.getId())) {
-                return netherite ? NETHERITE_TSARITSA_SPEAR_HAND : TSARITSA_SPEAR_HAND;
+                    && (mc.player.getMainHandItem() == stack || mc.player.getOffhandItem() == stack)) {
+                if (ClientAuraTracker.isTsaritsaSpearStance(mc.player.getId())) {
+                    return netherite ? NETHERITE_TSARITSA_SPEAR_HAND : TSARITSA_SPEAR_HAND;
+                }
+                if (ClientAuraRenderer.isTsaritsaPulling(mc.player, stack)) {
+                    float pull = ClientAuraRenderer.getTsaritsaPullProgress(mc.player, stack);
+                    if (pull >= 0.90F) {
+                        return netherite ? NETHERITE_TSARITSA_BOW_HAND_PULL_2 : TSARITSA_BOW_HAND_PULL_2;
+                    }
+                    if (pull >= 0.65F) {
+                        return netherite ? NETHERITE_TSARITSA_BOW_HAND_PULL_1 : TSARITSA_BOW_HAND_PULL_1;
+                    }
+                    return netherite ? NETHERITE_TSARITSA_BOW_HAND_PULL_0 : TSARITSA_BOW_HAND_PULL_0;
+                }
             }
+            return netherite ? NETHERITE_TSARITSA_BOW_HAND : TSARITSA_BOW_HAND;
+        }
+        if (kind == ArcaneStaffItem.Kind.DAYBREAK) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null
+                    && (mc.player.getMainHandItem() == stack || mc.player.getOffhandItem() == stack)
+                    && ClientAuraRenderer.isDaybreakPulling(mc.player, stack)) {
+                float pull = ClientAuraRenderer.getDaybreakPullProgress(mc.player, stack);
+                if (pull >= 0.85F) {
+                    return netherite ? NETHERITE_DAYBREAK_BOW_HAND_PULL_2 : DAYBREAK_BOW_HAND_PULL_2;
+                }
+                if (pull >= 0.45F) {
+                    return netherite ? NETHERITE_DAYBREAK_BOW_HAND_PULL_1 : DAYBREAK_BOW_HAND_PULL_1;
+                }
+                return netherite ? NETHERITE_DAYBREAK_BOW_HAND_PULL_0 : DAYBREAK_BOW_HAND_PULL_0;
+            }
+            return netherite ? NETHERITE_DAYBREAK_BOW_HAND : DAYBREAK_BOW_HAND;
         }
         return null;
     }

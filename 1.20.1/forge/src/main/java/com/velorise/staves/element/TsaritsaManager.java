@@ -736,7 +736,7 @@ public final class TsaritsaManager {
             AABB splashBox = new AABB(impactPos.x - 2.8D, impactPos.y - 1.8D, impactPos.z - 2.8D,
                     impactPos.x + 2.8D, impactPos.y + 1.8D, impactPos.z + 2.8D);
             for (LivingEntity splashVictim : level.getEntitiesOfClass(LivingEntity.class, splashBox,
-                    e -> e != player && e.isAlive() && isValidCombatTarget(player, e))) {
+                    e -> e != player && e.isAlive() && isDirectProjectileTarget(player, e))) {
                 float primaryDmg = applyStellarAndCrownMultipliers(player, splashVictim, Element.CRYO, baseDmg);
                 splashVictim.invulnerableTime = 0;
                 ElementalGaugeManager.applyElement(splashVictim, Element.CRYO, player, primaryDmg, 2.0F);
@@ -1073,7 +1073,7 @@ public final class TsaritsaManager {
                         AABB aoeBox = new AABB(pending.impactPos.x - 2.8D, pending.impactPos.y - 1.8D, pending.impactPos.z - 2.8D,
                                 pending.impactPos.x + 2.8D, pending.impactPos.y + 1.8D, pending.impactPos.z + 2.8D);
                         List<LivingEntity> nearby = level.getEntitiesOfClass(LivingEntity.class, aoeBox,
-                                e -> e != owner && e.isAlive() && isValidCombatTarget(owner, e));
+                                e -> e != owner && e.isAlive() && isDirectProjectileTarget(owner, e));
                         for (LivingEntity sub : nearby) {
                             float finalSubDmg = applyStellarAndCrownMultipliers(owner, sub, Element.CRYO, pending.damage);
                             sub.invulnerableTime = 0;
@@ -1205,7 +1205,7 @@ public final class TsaritsaManager {
         double bestDist = maxRange + 1.0D;
 
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, searchBox,
-                e -> e != player && e.isAlive() && isValidCombatTarget(player, e));
+                e -> e != player && e.isAlive() && isDirectProjectileTarget(player, e));
         for (LivingEntity cand : candidates) {
             Vec3 toCand = cand.position().add(0.0D, cand.getBbHeight() * 0.5D, 0.0D).subtract(start);
             double proj = toCand.dot(dir);
@@ -1249,7 +1249,7 @@ public final class TsaritsaManager {
         Vec3 end = start.add(dir.scale(maxRange));
         AABB searchBox = new AABB(start, end).inflate(1.5D);
         List<LivingEntity> candidates = level.getEntitiesOfClass(LivingEntity.class, searchBox,
-                e -> e != player && e.isAlive() && isValidCombatTarget(player, e));
+                e -> e != player && e.isAlive() && isDirectProjectileTarget(player, e));
         LivingEntity best = null;
         double bestDist = maxRange + 1.0D;
         for (LivingEntity cand : candidates) {
@@ -1266,12 +1266,18 @@ public final class TsaritsaManager {
         return best;
     }
 
-    public static boolean isValidCombatTarget(Entity attacker, LivingEntity candidate) {
+    public static boolean isDirectProjectileTarget(Entity attacker, LivingEntity candidate) {
         if (candidate == null || !candidate.isAlive() || candidate == attacker) return false;
-        if (candidate instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
+        return !(candidate instanceof Player p && (p.isCreative() || p.isSpectator()));
+    }
+
+    public static boolean isValidCombatTarget(Entity attacker, LivingEntity candidate) {
+        if (!isDirectProjectileTarget(attacker, candidate)) return false;
         if (candidate instanceof Enemy) return true;
-        return !(candidate instanceof net.minecraft.world.entity.npc.AbstractVillager)
-                && !(candidate instanceof net.minecraft.world.entity.TamableAnimal tamable && tamable.isTame());
+        return !(candidate instanceof net.minecraft.world.entity.TamableAnimal tamable
+                && tamable.isTame()
+                && attacker != null
+                && attacker.getUUID().equals(tamable.getOwnerUUID()));
     }
 
     public static void clearPlayer(UUID playerId) {
