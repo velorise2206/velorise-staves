@@ -469,11 +469,18 @@ public final class InnateMobManager {
     }
 
     public static boolean isBossEntity(LivingEntity entity) {
-        return entity instanceof Warden
+        if (entity == null) return false;
+        if (entity instanceof Warden
                 || entity instanceof EnderDragon
                 || entity instanceof WitherBoss
                 || entity instanceof ElderGuardian
-                || entity instanceof com.velorise.staves.entity.CryoRegisvineEntity;
+                || entity instanceof com.velorise.staves.entity.CryoRegisvineEntity) {
+            return true;
+        }
+        EntityType<?> type = entity.getType();
+        return type.is(BOSS_ENTITIES)
+                || type.is(COMMON_BOSSES)
+                || type.is(FORGE_BOSSES);
     }
 
     public static boolean isPassiveAquaticOrAmbient(LivingEntity entity) {

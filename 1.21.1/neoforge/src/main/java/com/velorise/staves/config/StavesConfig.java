@@ -1116,8 +1116,7 @@ public final class StavesConfig {
                     return defaultChance;
                 }
             }
-            boolean isBoss = entity instanceof Warden || entity instanceof EnderDragon
-                    || entity instanceof WitherBoss || entity instanceof ElderGuardian;
+            boolean isBoss = com.velorise.staves.element.ElementalGaugeManager.isBossEntity(entity);
             boolean isAquaticOrAmbient = entity instanceof WaterAnimal || entity instanceof AmbientCreature;
             if (isBoss || isAquaticOrAmbient) {
                 return -1.0D;

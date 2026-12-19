@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "velorise_staves:cryo_regisvine",
+    {
+      "id": "#c:bosses",
+      "required": false
+    },
+    {
+      "id": "#forge:bosses",
+      "required": false
+    }
+  ]
+}

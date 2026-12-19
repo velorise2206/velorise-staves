@@ -51,6 +51,9 @@ public final class ElementalGaugeManager {
     public static final TagKey<EntityType<?>> ANEMO_CREATURES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(VeloriseStavesMod.MODID, "anemo_creatures"));
     public static final TagKey<EntityType<?>> GEO_CREATURES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(VeloriseStavesMod.MODID, "geo_creatures"));
     public static final TagKey<EntityType<?>> NO_INNATE_CREATURES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(VeloriseStavesMod.MODID, "no_innate_creatures"));
+    public static final TagKey<EntityType<?>> BOSS_ENTITIES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(VeloriseStavesMod.MODID, "bosses"));
+    public static final TagKey<EntityType<?>> COMMON_BOSSES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("c", "bosses"));
+    public static final TagKey<EntityType<?>> FORGE_BOSSES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("forge", "bosses"));
     public static final TagKey<Block> MUSHROOM_BLOCKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(VeloriseStavesMod.MODID, "mushroom_blocks"));
 
     public static final Map<UUID, Map<Element, GaugeState>> GAUGES = new ConcurrentHashMap<>();
