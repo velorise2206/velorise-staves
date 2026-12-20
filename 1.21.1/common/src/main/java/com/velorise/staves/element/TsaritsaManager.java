@@ -1270,7 +1270,7 @@ public final class TsaritsaManager {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player
         ));
         Vec3 zoneCenter = groundHit.getType() != HitResult.Type.MISS ? groundHit.getLocation() : anchor.position();
-        double hitboxRadius = supportBurstBoosted ? 4.8D : 4.2D;
+        double hitboxRadius = supportBurstBoosted ? 7.2D : 6.3D;
         Vec3 ringCenter = zoneCenter.add(0.0D, 8.2D, 0.0D);
 
         // Summon overhead Cryo Ice Ring + subtle frost-filigree ground hitbox (style 18, 18t = 0.9s)
@@ -1280,7 +1280,7 @@ public final class TsaritsaManager {
 
         // Wide-area stratified diagonal Cryo arrow rain (matching Ref Imgs 3-5):
         // Brief 3t (0.15s) gather -> 7 arrows (10 when Burst-boosted) distributed evenly across the arena with independent 12-24 deg diagonal slants
-        final int totalArrows = supportBurstBoosted ? 10 : 7;
+        final int totalArrows = supportBurstBoosted ? 12 : 9;
         final double waveBaseAngle = level.getRandom().nextDouble() * Math.PI * 2.0D;
         final int wavePairs = (totalArrows + 1) / 2;
         for (int w = 0; w < wavePairs; w++) {

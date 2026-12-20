@@ -209,10 +209,63 @@ public final class PlungeAndGliderManager {
                 4, 0.22D, 0.08D, 0.22D, 0.04D);
     }
 
+    private static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> itemTag(String ns, String path) {
+        return net.minecraft.tags.TagKey.create(
+                net.minecraft.core.registries.Registries.ITEM,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ns, path));
+    }
+
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item>[] PLUNGE_EXTRA_TAGS = new net.minecraft.tags.TagKey[]{
+            itemTag("c", "tools"),
+            itemTag("c", "tools/melee_weapon"),
+            itemTag("c", "tools/ranged_weapon"),
+            itemTag("c", "tools/bow"),
+            itemTag("c", "tools/crossbow"),
+            itemTag("c", "tools/spear"),
+            itemTag("c", "swords"),
+            itemTag("c", "bows"),
+            itemTag("c", "crossbows"),
+            itemTag("c", "melee_weapons"),
+            itemTag("c", "ranged_weapons"),
+            itemTag("forge", "tools"),
+            itemTag("forge", "tools/swords"),
+            itemTag("forge", "tools/axes"),
+            itemTag("forge", "tools/bows"),
+            itemTag("forge", "tools/crossbows"),
+            itemTag("forge", "swords"),
+            itemTag("forge", "bows"),
+            itemTag("forge", "crossbows"),
+            itemTag("minecraft", "enchantable/weapon"),
+            itemTag("minecraft", "enchantable/bow"),
+            itemTag("minecraft", "enchantable/crossbow"),
+            itemTag("minecraft", "enchantable/trident"),
+            itemTag("minecraft", "enchantable/mining")
+    };
+
     public static boolean canHoldPlungeWeapon(Player player) {
         if (player == null || NeuvilletteManager.isHoldingGuardianLens(player)) return false;
         ItemStack main = player.getMainHandItem();
-        return main.getItem() instanceof ArcaneStaffItem || main.getItem() instanceof SwordItem;
+        if (main == null || main.isEmpty()) return false;
+        net.minecraft.world.item.Item item = main.getItem();
+        if (item instanceof ArcaneStaffItem
+                || item instanceof SwordItem
+                || item instanceof net.minecraft.world.item.TieredItem
+                || item instanceof net.minecraft.world.item.ProjectileWeaponItem
+                || item instanceof net.minecraft.world.item.TridentItem
+                || item instanceof net.minecraft.world.item.MaceItem) {
+            return true;
+        }
+        if (main.is(net.minecraft.tags.ItemTags.SWORDS)
+                || main.is(net.minecraft.tags.ItemTags.AXES)
+                || main.is(net.minecraft.tags.ItemTags.PICKAXES)
+                || main.is(net.minecraft.tags.ItemTags.SHOVELS)
+                || main.is(net.minecraft.tags.ItemTags.HOES)) {
+            return true;
+        }
+        for (net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag : PLUNGE_EXTRA_TAGS) {
+            if (main.is(tag)) return true;
+        }
+        return false;
     }
 
     public static boolean isHandBlockingGliderRightClick(Player player, ItemStack stack) {
@@ -725,7 +778,11 @@ public final class PlungeAndGliderManager {
             return StavesConfig.getStaffBaseDamage(staff.kind(), isNeth);
         }
         AttributeInstance atkAttr = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        return atkAttr != null ? Math.max(1.0F, (float) atkAttr.getValue()) : 4.5F;
+        float attrVal = atkAttr != null ? Math.max(1.0F, (float) atkAttr.getValue()) : 4.5F;
+        if (held.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem) {
+            return Math.max(5.5F, attrVal);
+        }
+        return attrVal;
     }
 
     private static void executeMidAirPlungeTick(ServerLevel level, ServerPlayer player) {

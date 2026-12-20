@@ -1951,8 +1951,8 @@ public final class TsaritsaVisualRenderer {
         Vec3 topPos = arc.start.subtract(camPos);
         Vec3 botPos = arc.end.subtract(camPos);
         float spin = prog * 2.4F;
-        float topR = 3.55F * (0.72F + 0.28F * fadeIn);
-        float botR = 3.85F * (0.85F + 0.15F * fadeIn);
+        float topR = 5.325F * (0.72F + 0.28F * fadeIn);
+        float botR = 5.775F * (0.85F + 0.15F * fadeIn);
 
         // PASS 1 (getTranslucentNoDepthWrite): Overhead Cryo Halo + Ground Hitbox Boundary
         VertexConsumer softVc = bufferSource.getBuffer(ClientAuraRenderer.getTranslucentNoDepthWrite());
