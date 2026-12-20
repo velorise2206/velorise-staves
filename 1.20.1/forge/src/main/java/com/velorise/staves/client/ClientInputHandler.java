@@ -71,6 +71,13 @@ public final class ClientInputHandler {
             GLFW.GLFW_KEY_UNKNOWN,
             "key.categories.velorise_staves"
     );
+
+    public static final KeyMapping WALL_CLIMB_RELEASE_KEY = new KeyMapping(
+            "key.velorise_staves.wall_climb_release",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_X,
+            "key.categories.velorise_staves"
+    );
     private static boolean wasBikeDashDown = false;
     private static final com.velorise.staves.fsm.MavuikaInputBuffer BIKE_INPUT_BUFFER = new com.velorise.staves.fsm.MavuikaInputBuffer();
     private static boolean bikeSprintActive = false;
@@ -122,6 +129,8 @@ public final class ClientInputHandler {
             event.register(OPEN_CONFIG_KEY);
             event.register(PLUNGE_ATTACK_KEY);
             event.register(WIND_GLIDER_KEY);
+            event.register(WALL_CLIMB_RELEASE_KEY);
+            com.velorise.staves.client.ClientMovementTracker.registerWallClimbReleaseKey(WALL_CLIMB_RELEASE_KEY);
         }
     }
 

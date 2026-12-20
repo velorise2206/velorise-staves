@@ -37,6 +37,11 @@ public final class ClientMovementTracker {
     private static final int LOCAL_LOW_MANTLE_DURATION_TICKS = 7;
     private static int localMantleDurationTicks = LOCAL_MANTLE_DURATION_TICKS;
     private static int localPostMantleCooldownTicks = 0;
+    private static volatile net.minecraft.client.KeyMapping wallClimbReleaseKey = null;
+
+    public static void registerWallClimbReleaseKey(net.minecraft.client.KeyMapping key) {
+        wallClimbReleaseKey = key;
+    }
     private static com.velorise.staves.fsm.MovementActionState localMovementState = com.velorise.staves.fsm.MovementActionState.GROUNDED;
     private static int localMoveElapsedTicks = 0;
     private static int localWallJumpTicks = 0;
@@ -445,9 +450,24 @@ public final class ClientMovementTracker {
             localWallInputBuffer.push(com.velorise.staves.fsm.MovementActionState.BufferedInput.CLIMB_JUMP, 4);
         }
 
-        // Instant Shift drop-off works in ALL wall states (never traps the player)
-        if ((localSteveWallClimbing || localMovementState.isWallState()) && sneakDown) {
+        boolean releaseKeyDown = false;
+        if (wallClimbReleaseKey != null && mc != null && mc.screen == null) {
+            boolean clicked = false;
+            while (wallClimbReleaseKey.consumeClick()) {
+                clicked = true;
+            }
+            releaseKeyDown = wallClimbReleaseKey.isDown() || clicked;
+        }
+
+        // Instant Shift or Wall Climb Release key (default X) drop-off works in ALL wall states
+        if ((localSteveWallClimbing || localMovementState.isWallState()) && (sneakDown || releaseKeyDown)) {
+            net.minecraft.core.Direction awayFace = localWallNormalFace;
             exitLocalWallClimb(player, false);
+            localPostMantleCooldownTicks = Math.max(localPostMantleCooldownTicks, 12);
+            if (releaseKeyDown && awayFace != null) {
+                // Gentle push slightly away from the wall face so the player lets go cleanly without snapping back
+                player.setDeltaMovement(awayFace.getStepX() * 0.14D, Math.min(player.getDeltaMovement().y, -0.06D), awayFace.getStepZ() * 0.14D);
+            }
             return;
         }
 
@@ -543,7 +563,7 @@ public final class ClientMovementTracker {
                 net.minecraft.core.Direction attachInward = wallFace.getOpposite();
                 facingIntoWall = (camLookX * attachInward.getStepX() + camLookZ * attachInward.getStepZ()) > 0.0D;
             }
-            boolean wantsAttach = localPostMantleCooldownTicks <= 0 && wallFace != null && facingIntoWall && !sneakDown && enoughToStart
+            boolean wantsAttach = localPostMantleCooldownTicks <= 0 && wallFace != null && facingIntoWall && !sneakDown && !releaseKeyDown && enoughToStart
                     && fwdIn > 0.10F;
             if (wantsAttach) {
                 localSteveWallClimbing = true;

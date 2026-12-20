@@ -797,5 +797,6 @@
   "entity.velorise_staves.cryo_icicle": "Cryo Icicle",
   "item.velorise_staves.hoarfrost_core": "Hoarfrost Core",
   "tooltip.velorise_staves.hoarfrost_core": "Right-Click open ground to summon the Cryo Regisvine World Boss.",
-  "message.velorise_staves.hoarfrost_core.blocked": "Not enough open space above this spot to summon the Cryo Regisvine."
+  "message.velorise_staves.hoarfrost_core.blocked": "Not enough open space above this spot to summon the Cryo Regisvine.",
+  "key.velorise_staves.wall_climb_release": "Release Wall Climb (Let Go)"
 }

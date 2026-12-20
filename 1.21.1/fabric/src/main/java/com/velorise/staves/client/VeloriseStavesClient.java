@@ -128,6 +128,15 @@ public final class VeloriseStavesClient implements ClientModInitializer {
                         "key.categories.velorise_staves"
                 )
         );
+        net.minecraft.client.KeyMapping wallClimbReleaseKey = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                new net.minecraft.client.KeyMapping(
+                        "key.velorise_staves.wall_climb_release",
+                        com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
+                        org.lwjgl.glfw.GLFW.GLFW_KEY_X,
+                        "key.categories.velorise_staves"
+                )
+        );
+        com.velorise.staves.client.ClientMovementTracker.registerWallClimbReleaseKey(wallClimbReleaseKey);
         ClientPlayNetworking.registerGlobalReceiver(com.velorise.staves.network.MavuikaSyncPayload.TYPE, (payload, context) -> {
             context.client().execute(() -> ClientAuraTracker.updateMavuika(
                     payload.entityId(), payload.auraRemainingTicks(), payload.nightsoulPoints(), payload.netherite(), payload.ultiCooldownTicks()

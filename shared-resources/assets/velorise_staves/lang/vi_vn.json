@@ -797,5 +797,6 @@
   "entity.velorise_staves.cryo_icicle": "Mũi Băng",
   "item.velorise_staves.hoarfrost_core": "Lõi Cực Hàn",
   "tooltip.velorise_staves.hoarfrost_core": "Chuột Phải lên bãi đất trống để triệu hồi Boss Thế Giới Cây Cấp Đông.",
-  "message.velorise_staves.hoarfrost_core.blocked": "Không đủ khoảng trống phía trên để triệu hồi Cây Cấp Đông."
+  "message.velorise_staves.hoarfrost_core.blocked": "Không đủ khoảng trống phía trên để triệu hồi Cây Cấp Đông.",
+  "key.velorise_staves.wall_climb_release": "Thả Tay Khi Leo Tường"
 }

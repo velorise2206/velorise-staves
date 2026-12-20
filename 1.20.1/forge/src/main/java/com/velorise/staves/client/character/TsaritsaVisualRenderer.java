@@ -197,14 +197,14 @@ public final class TsaritsaVisualRenderer {
             float tx = 0.0F, ty = 0.04F, tz = -0.10F;
             float rx = -78.0F, ry = 0.0F, rz = 0.0F;
             if (activeAnim == ClientAuraTracker.ANIM_TSARITSA_SPEAR_NA_1) {
-                // NA1: Wide horizontal glacial cleave — blade lays flat and sweeps across
+                // NA1: Wide horizontal glacial cleave — sweeps right -> left matching the Cryo slash arc
                 float s = WindGliderRenderer.smoothStep01(tItem / 0.55F);
-                tx = handDir * Mth.lerp(s, 0.06F, -0.08F);
+                tx = handDir * Mth.lerp(s, -0.06F, 0.08F);
                 ty = 0.04F;
                 tz = -0.14F;
                 rx = Mth.lerp(s, -68.0F, -92.0F);
-                ry = handDir * Mth.lerp(s, -24.0F, 34.0F);
-                rz = handDir * Mth.lerp(s, -35.0F, 48.0F);
+                ry = handDir * Mth.lerp(s, 34.0F, -24.0F);
+                rz = handDir * Mth.lerp(s, 48.0F, -35.0F);
             } else if (activeAnim == ClientAuraTracker.ANIM_TSARITSA_SPEAR_NA_2) {
                 // NA2: Rising diagonal crescent — spear lifts from low-left to high-right
                 float s = WindGliderRenderer.smoothStep01(tItem / 0.55F);
@@ -311,17 +311,17 @@ public final class TsaritsaVisualRenderer {
                     : (t < 0.72F ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((t - 0.72F) / 0.28F));
 
             if (activeAnim == ClientAuraTracker.ANIM_TSARITSA_SPEAR_NA_1) {
-                // NA1: Regal horizontal cleave with torso follow-through & offhand poise
+                // NA1: Regal horizontal cleave (right -> left) with torso follow-through & offhand poise
                 float slash = WindGliderRenderer.smoothStep01(t / 0.55F);
                 mainPart.xRot = Mth.lerp(w, mainPart.xRot, -1.38F);
-                mainPart.yRot = Mth.lerp(w, mainPart.yRot, castDir * Mth.lerp(slash, -0.95F, 0.90F));
-                mainPart.zRot = Mth.lerp(w, mainPart.zRot, castDir * Mth.lerp(slash, -0.38F, 0.45F));
+                mainPart.yRot = Mth.lerp(w, mainPart.yRot, castDir * Mth.lerp(slash, 0.90F, -0.95F));
+                mainPart.zRot = Mth.lerp(w, mainPart.zRot, castDir * Mth.lerp(slash, 0.45F, -0.38F));
 
                 offPart.xRot = Mth.lerp(w, offPart.xRot, 0.38F);
-                offPart.yRot = Mth.lerp(w, offPart.yRot, offDir * Mth.lerp(slash, 0.25F, -0.35F));
+                offPart.yRot = Mth.lerp(w, offPart.yRot, offDir * Mth.lerp(slash, -0.35F, 0.25F));
                 offPart.zRot = Mth.lerp(w, offPart.zRot, offDir * 0.48F);
 
-                model.body.yRot = Mth.lerp(w, model.body.yRot, castDir * Mth.lerp(slash, -0.28F, 0.32F));
+                model.body.yRot = Mth.lerp(w, model.body.yRot, castDir * Mth.lerp(slash, 0.32F, -0.28F));
                 model.leftLeg.xRot = Mth.lerp(w, model.leftLeg.xRot, 0.30F);
                 model.rightLeg.xRot = Mth.lerp(w, model.rightLeg.xRot, -0.24F);
                 model.head.xRot += 0.06F * w;

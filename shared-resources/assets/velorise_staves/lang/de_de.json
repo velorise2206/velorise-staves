@@ -797,5 +797,6 @@
   "entity.velorise_staves.cryo_icicle": "Eiszapfen",
   "item.velorise_staves.hoarfrost_core": "Fluxfrostkern",
   "tooltip.velorise_staves.hoarfrost_core": "Rechtsklick auf freien Boden, um den Weltboss Fluxeisbaum zu beschwören.",
-  "message.velorise_staves.hoarfrost_core.blocked": "Nicht genügend freier Platz nach oben, um den Fluxeisbaum zu beschwören."
+  "message.velorise_staves.hoarfrost_core.blocked": "Nicht genügend freier Platz nach oben, um den Fluxeisbaum zu beschwören.",
+  "key.velorise_staves.wall_climb_release": "Klettern Loslassen"
 }

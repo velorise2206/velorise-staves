@@ -797,5 +797,6 @@
   "entity.velorise_staves.cryo_icicle": "Glaçon Cryo",
   "item.velorise_staves.hoarfrost_core": "Duramen de glace",
   "tooltip.velorise_staves.hoarfrost_core": "Clic droit sur un sol dégagé pour invoquer le boss Arbre congelé.",
-  "message.velorise_staves.hoarfrost_core.blocked": "Espace libre insuffisant au-dessus pour invoquer l'Arbre congelé."
+  "message.velorise_staves.hoarfrost_core.blocked": "Espace libre insuffisant au-dessus pour invoquer l'Arbre congelé.",
+  "key.velorise_staves.wall_climb_release": "Lâcher le Mur (Escalade)"
 }

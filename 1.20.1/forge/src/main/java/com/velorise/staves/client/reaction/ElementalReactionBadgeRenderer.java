@@ -52,7 +52,6 @@ public final class ElementalReactionBadgeRenderer {
     private static final ResourceLocation RESONANCE_TEXTURE_32 = new ResourceLocation(VeloriseStavesMod.MODID, "textures/gui/resonance_32.png");
     private static final ResourceLocation MOONSIGN_TEXTURE = new ResourceLocation(VeloriseStavesMod.MODID, "textures/gui/moonsign.png");
     private static final ResourceLocation MOONSIGN_TEXTURE_32 = new ResourceLocation(VeloriseStavesMod.MODID, "textures/gui/moonsign_32.png");
-    private static final ResourceLocation WIND_GLIDER_ITEM_32 = new ResourceLocation(VeloriseStavesMod.MODID, "textures/item/wind_glider_32px.png");
     private static final ResourceLocation INVENTORY_LOCATION = new ResourceLocation("textures/gui/container/inventory.png");
     private static final int FULL_BRIGHT = LightTexture.FULL_BRIGHT;
     private static final ResourceLocation FROSTED_ICE_TEXTURE = new ResourceLocation("textures/block/frosted_ice_0.png");
@@ -126,17 +125,9 @@ public final class ElementalReactionBadgeRenderer {
     }
 
     public static boolean tryRender32pxElementItem(GuiGraphics guiGraphics, ItemStack stack, int x, int y) {
-        if (stack == null || stack.isEmpty()) return false;
-        ResourceLocation tex = null;
-        if (stack.getItem() instanceof com.velorise.staves.item.WindGliderItem) {
-            if (!StavesConfig.isUse32pxGliderTexture()) return false;
-            tex = WIND_GLIDER_ITEM_32;
-        } else if (stack.getItem() instanceof com.velorise.staves.item.ElementItem elemItem) {
-            if (!StavesConfig.isUse32pxElementIcons()) return false;
-            tex = elemItem.isOmni() ? getOmniIconTexture() : getElementIconTexture(elemItem.getElement());
-        } else {
-            return false;
-        }
+        if (stack == null || stack.isEmpty() || !StavesConfig.isUse32pxElementIcons()) return false;
+        if (!(stack.getItem() instanceof com.velorise.staves.item.ElementItem elemItem)) return false;
+        ResourceLocation tex = elemItem.isOmni() ? getOmniIconTexture() : getElementIconTexture(elemItem.getElement());
         if (tex == null) return false;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

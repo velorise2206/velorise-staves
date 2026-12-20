@@ -52,7 +52,6 @@ public final class ElementalReactionBadgeRenderer {
     private static final ResourceLocation RESONANCE_TEXTURE_32 = ResourceLocation.fromNamespaceAndPath(VeloriseStavesMod.MODID, "textures/gui/resonance_32.png");
     private static final ResourceLocation MOONSIGN_TEXTURE = ResourceLocation.fromNamespaceAndPath(VeloriseStavesMod.MODID, "textures/gui/moonsign.png");
     private static final ResourceLocation MOONSIGN_TEXTURE_32 = ResourceLocation.fromNamespaceAndPath(VeloriseStavesMod.MODID, "textures/gui/moonsign_32.png");
-    private static final ResourceLocation WIND_GLIDER_ITEM_32 = ResourceLocation.fromNamespaceAndPath(VeloriseStavesMod.MODID, "textures/item/wind_glider_32px.png");
     private static final ResourceLocation EFFECT_BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("hud/effect_background");
     private static final ResourceLocation EFFECT_BACKGROUND_LARGE_SPRITE = ResourceLocation.withDefaultNamespace("container/inventory/effect_background_large");
     private static final ResourceLocation EFFECT_BACKGROUND_SMALL_SPRITE = ResourceLocation.withDefaultNamespace("container/inventory/effect_background_small");
@@ -128,17 +127,9 @@ public final class ElementalReactionBadgeRenderer {
     }
 
     public static boolean tryRender32pxElementItem(GuiGraphics guiGraphics, ItemStack stack, int x, int y) {
-        if (stack == null || stack.isEmpty()) return false;
-        ResourceLocation tex = null;
-        if (stack.getItem() instanceof com.velorise.staves.item.WindGliderItem) {
-            if (!StavesConfig.isUse32pxGliderTexture()) return false;
-            tex = WIND_GLIDER_ITEM_32;
-        } else if (stack.getItem() instanceof com.velorise.staves.item.ElementItem elemItem) {
-            if (!StavesConfig.isUse32pxElementIcons()) return false;
-            tex = elemItem.isOmni() ? getOmniIconTexture() : getElementIconTexture(elemItem.getElement());
-        } else {
-            return false;
-        }
+        if (stack == null || stack.isEmpty() || !StavesConfig.isUse32pxElementIcons()) return false;
+        if (!(stack.getItem() instanceof com.velorise.staves.item.ElementItem elemItem)) return false;
+        ResourceLocation tex = elemItem.isOmni() ? getOmniIconTexture() : getElementIconTexture(elemItem.getElement());
         if (tex == null) return false;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

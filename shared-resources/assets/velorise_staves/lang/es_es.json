@@ -797,5 +797,6 @@
   "entity.velorise_staves.cryo_icicle": "Carámbano Cryo",
   "item.velorise_staves.hoarfrost_core": "Núcleo de Escarcha",
   "tooltip.velorise_staves.hoarfrost_core": "Clic derecho en suelo despejado para invocar al jefe Regisvid Cryo.",
-  "message.velorise_staves.hoarfrost_core.blocked": "No hay suficiente espacio libre arriba para invocar a la Regisvid Cryo."
+  "message.velorise_staves.hoarfrost_core.blocked": "No hay suficiente espacio libre arriba para invocar a la Regisvid Cryo.",
+  "key.velorise_staves.wall_climb_release": "Soltar Pared al Escalar"
 }
