@@ -843,10 +843,99 @@ public final class TsaritsaVisualRenderer {
         Vec3 skyCam = arc.start.subtract(camPos);
         Vec3 groundCam = arc.end.subtract(camPos);
 
-        VertexConsumer transVc = bufferSource.getBuffer(ClientAuraRenderer.getTranslucentNoDepthWrite());
-        VertexConsumer solidVc = bufferSource.getBuffer(ClientAuraRenderer.getMeteorSolid());
+        // Precompute spire state once so all 3 non-interleaved render passes stay perfectly aligned
+        boolean hasSpire = (prog >= 0.06F && prog < 0.96F);
+        float spireScale = 1.0F;
+        Vec3 spireTipPos = groundCam.add(0.0D, -0.35D, 0.0D);
+        float spireFade = 0.0F;
+        int aSolid = 0;
+        int aGlow = 0;
+        if (hasSpire) {
+            spireFade = (prog < 0.78F) ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((prog - 0.78F) / 0.18F);
+            if (prog < 0.40F) {
+                float form = WindGliderRenderer.smoothStep01((prog - 0.06F) / 0.24F);
+                spireScale = 0.20F + 0.80F * form;
+                float hoverY = Mth.sin(timeSec * 6.0F) * 0.14F;
+                spireTipPos = skyCam.add(0.0D, -4.2D + hoverY, 0.0D);
+            } else if (prog < 0.54F) {
+                spireScale = 1.0F;
+                float fallU = Mth.clamp((prog - 0.40F) / 0.14F, 0.0F, 1.0F);
+                float fallEase = fallU * fallU;
+                Vec3 startTip = skyCam.add(0.0D, -4.2D, 0.0D);
+                Vec3 endTip = groundCam.add(0.0D, -0.35D, 0.0D);
+                spireTipPos = startTip.lerp(endTip, fallEase);
+            }
+            aSolid = Math.max(20, Math.round(240.0F * spireFade));
+            aGlow = Math.max(15, Math.round(185.0F * spireFade));
+        }
+        float spireH = 6.2F * spireScale;
+        float spireRotY = timeSec * (prog < 0.54F ? 90.0F : 8.0F);
 
-        // 1. Sky Formation Rings & Orbiting 4-Pointed Cryo Stars (prog 0.00..0.72)
+        // PASS 1 (RenderType.lightning): Luminous vertical descent beam wake
+        if (hasSpire && aSolid > 22 && prog >= 0.38F && prog < 0.70F) {
+            float beamAlpha = (prog < 0.54F)
+                    ? WindGliderRenderer.smoothStep01((prog - 0.38F) / 0.10F)
+                    : 1.0F - WindGliderRenderer.smoothStep01((prog - 0.54F) / 0.16F);
+            int aBeam = Math.max(10, Math.round(190.0F * beamAlpha));
+            VertexConsumer lightVc = bufferSource.getBuffer(RenderType.lightning());
+            Matrix4f lMat = poseStack.last().pose();
+            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, skyCam, spireTipPos, new Vec3(1.0D, 0.0D, 0.0D), 0.72D * beamAlpha, 125, 222, 255, aBeam);
+            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, skyCam, spireTipPos, new Vec3(0.0D, 0.0D, 1.0D), 0.72D * beamAlpha, 125, 222, 255, aBeam);
+            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, skyCam, spireTipPos, new Vec3(0.707D, 0.0D, 0.707D), 0.34D * beamAlpha, 238, 252, 255, Math.min(255, aBeam + 40));
+        }
+
+        // PASS 2 (getMeteorSolid): Colossal outer spire + wing fins + 12 radial impact crystal spikes
+        if ((hasSpire && aSolid > 22) || prog >= 0.53F) {
+            VertexConsumer solidVc = bufferSource.getBuffer(ClientAuraRenderer.getMeteorSolid());
+            if (hasSpire && aSolid > 22) {
+                poseStack.pushPose();
+                poseStack.translate(spireTipPos.x, spireTipPos.y + spireH, spireTipPos.z);
+                poseStack.mulPose(Axis.YP.rotationDegrees(spireRotY));
+                poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
+                drawIceSpire(solidVc, poseStack.last().pose(),
+                        1.05F * spireScale, 1.05F * spireScale, 2.75F * spireScale, spireH,
+                        88, 178, 245, 165, 232, 255, 245, 254, 255, aSolid);
+                for (int wIdx = 0; wIdx < 4; wIdx++) {
+                    poseStack.pushPose();
+                    poseStack.mulPose(Axis.YP.rotationDegrees(wIdx * 90.0F + 45.0F));
+                    poseStack.translate(0.78F * spireScale, 0.45F * spireScale, 0.0F);
+                    poseStack.mulPose(Axis.ZP.rotationDegrees(-24.0F));
+                    drawIceSpire(solidVc, poseStack.last().pose(),
+                            0.36F * spireScale, 0.22F * spireScale, 1.25F * spireScale, 2.85F * spireScale,
+                            110, 198, 255, 195, 242, 255, 248, 255, 255, aSolid);
+                    poseStack.popPose();
+                }
+                poseStack.popPose();
+            }
+            if (prog >= 0.53F) {
+                float impU = Mth.clamp((prog - 0.53F) / 0.47F, 0.0F, 1.0F);
+                float erupt = WindGliderRenderer.smoothStep01(impU / 0.16F);
+                float fadeOut = (impU < 0.62F) ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((impU - 0.62F) / 0.38F);
+                int aCrown = Math.max(16, Math.round(235.0F * fadeOut));
+                poseStack.pushPose();
+                poseStack.translate(groundCam.x, groundCam.y + 0.04F, groundCam.z);
+                for (int k = 0; k < 12; k++) {
+                    boolean tall = (k % 2 == 0);
+                    float angDeg = k * 30.0F + (tall ? 0.0F : 7.0F);
+                    float rad = tall ? 2.45F : 1.55F;
+                    float tiltDeg = tall ? 38.0F : 24.0F;
+                    float spikeH = (tall ? 4.45F : 2.75F) * erupt;
+                    float spikeRx = (tall ? 0.56F : 0.38F) * erupt;
+                    poseStack.pushPose();
+                    poseStack.mulPose(Axis.YP.rotationDegrees(angDeg));
+                    poseStack.translate(rad * erupt, -0.15F, 0.0F);
+                    poseStack.mulPose(Axis.ZP.rotationDegrees(-tiltDeg));
+                    drawIceSpire(solidVc, poseStack.last().pose(),
+                            spikeRx, spikeRx * 0.82F, spikeH * 0.45F, spikeH,
+                            95, 185, 248, 178, 238, 255, 248, 255, 255, aCrown);
+                    poseStack.popPose();
+                }
+                poseStack.popPose();
+            }
+        }
+
+        // PASS 3 (getTranslucentNoDepthWrite): Sky rings & stars + glowing spire core + impact shockwave & cross-stars
+        VertexConsumer transVc = bufferSource.getBuffer(ClientAuraRenderer.getTranslucentNoDepthWrite());
         if (prog < 0.72F) {
             float skyFadeIn = WindGliderRenderer.smoothStep01(prog / 0.14F);
             float skyFadeOut = (prog < 0.52F) ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((prog - 0.52F) / 0.20F);
@@ -879,7 +968,6 @@ public final class TsaritsaVisualRenderer {
                                 180, 238, 255, aRing);
                     }
                 }
-                // 6 hanging/orbiting 4-pointed Cryo stars around the sky halo
                 for (int s = 0; s < 6; s++) {
                     float ang = (float) (s * Math.PI * 2.0D / 6.0D) + timeSec * 0.45F;
                     float dist = 3.55F * scaleExpand;
@@ -894,97 +982,29 @@ public final class TsaritsaVisualRenderer {
                 poseStack.popPose();
             }
         }
-
-        // 2. Colossal Vertical Cryo Ice Spire (materialize -> plummet -> embedded shatter)
-        if (prog >= 0.06F && prog < 0.96F) {
-            float spireScale;
-            Vec3 spireTipPos;
-            float spireFade = (prog < 0.78F) ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((prog - 0.78F) / 0.18F);
-            if (prog < 0.40F) {
-                float form = WindGliderRenderer.smoothStep01((prog - 0.06F) / 0.24F);
-                spireScale = 0.20F + 0.80F * form;
-                float hoverY = Mth.sin(timeSec * 6.0F) * 0.14F;
-                spireTipPos = skyCam.add(0.0D, -4.2D + hoverY, 0.0D);
-            } else if (prog < 0.54F) {
-                spireScale = 1.0F;
-                float fallU = Mth.clamp((prog - 0.40F) / 0.14F, 0.0F, 1.0F);
-                float fallEase = fallU * fallU;
-                Vec3 startTip = skyCam.add(0.0D, -4.2D, 0.0D);
-                Vec3 endTip = groundCam.add(0.0D, -0.35D, 0.0D);
-                spireTipPos = startTip.lerp(endTip, fallEase);
-            } else {
-                spireScale = 1.0F;
-                spireTipPos = groundCam.add(0.0D, -0.35D, 0.0D);
-            }
-
-            int aSolid = Math.max(20, Math.round(240.0F * spireFade));
-            int aGlow = Math.max(15, Math.round(185.0F * spireFade));
-            if (aSolid > 22) {
-                // Luminous vertical descent beam wake during fall & right after impact
-                if (prog >= 0.38F && prog < 0.70F) {
-                    float beamAlpha = (prog < 0.54F)
-                            ? WindGliderRenderer.smoothStep01((prog - 0.38F) / 0.10F)
-                            : 1.0F - WindGliderRenderer.smoothStep01((prog - 0.54F) / 0.16F);
-                    int aBeam = Math.max(10, Math.round(190.0F * beamAlpha));
-                    VertexConsumer lightVc = bufferSource.getBuffer(RenderType.lightning());
-                    Matrix4f lMat = poseStack.last().pose();
-                    Vec3 beamTop = skyCam;
-                    Vec3 beamBot = spireTipPos;
-                    ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, beamTop, beamBot, new Vec3(1.0D, 0.0D, 0.0D), 0.72D * beamAlpha, 125, 222, 255, aBeam);
-                    ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, beamTop, beamBot, new Vec3(0.0D, 0.0D, 1.0D), 0.72D * beamAlpha, 125, 222, 255, aBeam);
-                    ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, beamTop, beamBot, new Vec3(0.707D, 0.0D, 0.707D), 0.34D * beamAlpha, 238, 252, 255, Math.min(255, aBeam + 40));
-                }
-
-                // Draw the colossal downward-pointing Cryo Ice Spire anchored at spireTipPos
-                // (drawIceSpire points +Y from 0..tipH, so translating +6.2*scale and rotating X 180° points the needle tip straight down!)
-                float spireH = 6.2F * spireScale;
-                poseStack.pushPose();
-                poseStack.translate(spireTipPos.x, spireTipPos.y + spireH, spireTipPos.z);
-                poseStack.mulPose(Axis.YP.rotationDegrees(timeSec * (prog < 0.54F ? 90.0F : 8.0F)));
-                poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
-                Matrix4f spMat = poseStack.last().pose();
-                // Outer faceted glacial crystal lance
-                drawIceSpire(solidVc, spMat,
-                        1.05F * spireScale, 1.05F * spireScale, 2.75F * spireScale, spireH,
-                        88, 178, 245, 165, 232, 255, 245, 254, 255, aSolid);
-                // Bright glowing inner ice core
-                drawIceSpire(transVc, spMat,
-                        0.58F * spireScale, 0.58F * spireScale, 2.55F * spireScale, spireH * 0.96F,
-                        215, 248, 255, 242, 253, 255, 255, 255, 255, aGlow);
-                // 4 angled crystalline wing fins around the upper hilt
-                for (int wIdx = 0; wIdx < 4; wIdx++) {
-                    poseStack.pushPose();
-                    poseStack.mulPose(Axis.YP.rotationDegrees(wIdx * 90.0F + 45.0F));
-                    poseStack.translate(0.78F * spireScale, 0.45F * spireScale, 0.0F);
-                    poseStack.mulPose(Axis.ZP.rotationDegrees(-24.0F));
-                    drawIceSpire(solidVc, poseStack.last().pose(),
-                            0.36F * spireScale, 0.22F * spireScale, 1.25F * spireScale, 2.85F * spireScale,
-                            110, 198, 255, 195, 242, 255, 248, 255, 255, aSolid);
-                    poseStack.popPose();
-                }
-                // Crown 4-pointed star crest above the spire hilt
-                poseStack.pushPose();
-                poseStack.translate(0.0F, -0.45F * spireScale, 0.0F);
-                WindGliderRenderer.renderFourPointStar3D(transVc, poseStack.last().pose(),
-                        1.35F * spireScale, 0.28F * spireScale, 242, 253, 255, aGlow, 130, 218, 255, aGlow);
-                poseStack.popPose();
-                poseStack.popPose();
-            }
+        if (hasSpire && aSolid > 22) {
+            poseStack.pushPose();
+            poseStack.translate(spireTipPos.x, spireTipPos.y + spireH, spireTipPos.z);
+            poseStack.mulPose(Axis.YP.rotationDegrees(spireRotY));
+            poseStack.mulPose(Axis.XP.rotationDegrees(180.0F));
+            drawIceSpire(transVc, poseStack.last().pose(),
+                    0.58F * spireScale, 0.58F * spireScale, 2.55F * spireScale, spireH * 0.96F,
+                    215, 248, 255, 242, 253, 255, 255, 255, 255, aGlow);
+            poseStack.pushPose();
+            poseStack.translate(0.0F, -0.45F * spireScale, 0.0F);
+            WindGliderRenderer.renderFourPointStar3D(transVc, poseStack.last().pose(),
+                    1.35F * spireScale, 0.28F * spireScale, 242, 253, 255, aGlow, 130, 218, 255, aGlow);
+            poseStack.popPose();
+            poseStack.popPose();
         }
-
-        // 3. Impact Crown of 12 Jagged Cryo Spikes + Shockwave Ring + Floating Cross Stars (prog 0.53..1.00)
         if (prog >= 0.53F) {
             float impU = Mth.clamp((prog - 0.53F) / 0.47F, 0.0F, 1.0F);
             float erupt = WindGliderRenderer.smoothStep01(impU / 0.16F);
             float fadeOut = (impU < 0.62F) ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((impU - 0.62F) / 0.38F);
-            int aCrown = Math.max(16, Math.round(235.0F * fadeOut));
             int aWave = Math.max(12, Math.round(215.0F * fadeOut));
-
             poseStack.pushPose();
             poseStack.translate(groundCam.x, groundCam.y + 0.04F, groundCam.z);
             Matrix4f gMat = poseStack.last().pose();
-
-            // Expanding ground frost shockwave ring (0.8 -> 7.6 blocks)
             float waveR = Mth.lerp(WindGliderRenderer.smoothStep01(impU / 0.55F), 0.85F, 7.6F);
             float waveIn = Math.max(0.15F, waveR - 0.85F);
             int ringSegs = 36;
@@ -1000,8 +1020,6 @@ public final class TsaritsaVisualRenderer {
                         c1 * waveIn, 0.05F, s1 * waveIn,
                         205, 246, 255, aWave);
             }
-
-            // 12 radial frost fracture rays shooting across the ground
             for (int rIdx = 0; rIdx < 12; rIdx++) {
                 float ang = (float) (rIdx * Math.PI * 2.0D / 12.0D);
                 float ca = Mth.cos(ang), sa = Mth.sin(ang);
@@ -1014,26 +1032,6 @@ public final class TsaritsaVisualRenderer {
                         ca * rayLen,    0.06F, sa * rayLen,
                         225, 250, 255, aWave);
             }
-
-            // Radial crown of 12 outward-angled jagged Cryo crystal spires (matching f_06 & f_07)
-            for (int k = 0; k < 12; k++) {
-                boolean tall = (k % 2 == 0);
-                float angDeg = k * 30.0F + (tall ? 0.0F : 7.0F);
-                float rad = tall ? 2.45F : 1.55F;
-                float tiltDeg = tall ? 38.0F : 24.0F;
-                float spikeH = (tall ? 4.45F : 2.75F) * erupt;
-                float spikeRx = (tall ? 0.56F : 0.38F) * erupt;
-                poseStack.pushPose();
-                poseStack.mulPose(Axis.YP.rotationDegrees(angDeg));
-                poseStack.translate(rad * erupt, -0.15F, 0.0F);
-                poseStack.mulPose(Axis.ZP.rotationDegrees(-tiltDeg));
-                drawIceSpire(solidVc, poseStack.last().pose(),
-                        spikeRx, spikeRx * 0.82F, spikeH * 0.45F, spikeH,
-                        95, 185, 248, 178, 238, 255, 248, 255, 255, aCrown);
-                poseStack.popPose();
-            }
-
-            // 8 floating 4-pointed Cryo cross-stars & crystal shards rising outward
             for (int st = 0; st < 8; st++) {
                 float ang = (float) (st * Math.PI * 2.0D / 8.0D) + 0.25F;
                 float dist = Mth.lerp(impU, 1.8F, 5.2F + (st % 2) * 1.1F);
@@ -1045,7 +1043,6 @@ public final class TsaritsaVisualRenderer {
                         0.72F * fadeOut, 0.17F * fadeOut, 238, 252, 255, aWave, 130, 220, 255, aWave);
                 poseStack.popPose();
             }
-
             poseStack.popPose();
         }
     }
@@ -1249,18 +1246,15 @@ public final class TsaritsaVisualRenderer {
 
         float maxH = (float) Mth.clamp(arc.end.y - arc.start.y, 1.8D, 4.8D);
         Vec3 posCam = arc.start.subtract(camPos);
-        VertexConsumer solidVc = bufferSource.getBuffer(ClientAuraRenderer.getMeteorSolid());
-        VertexConsumer transVc = bufferSource.getBuffer(ClientAuraRenderer.getTranslucentNoDepthWrite());
 
         poseStack.pushPose();
         poseStack.translate(posCam.x, posCam.y, posCam.z);
 
-        // Central tall jagged Cryo ice spire
+        // PASS 1 (getMeteorSolid): Central tall jagged Cryo ice spire + 5 surrounding outward-tilted ice blades
+        VertexConsumer solidVc = bufferSource.getBuffer(ClientAuraRenderer.getMeteorSolid());
         drawIceSpire(solidVc, poseStack.last().pose(),
                 0.38F * erupt, 0.38F * erupt, maxH * 0.44F * erupt, maxH * erupt,
                 92, 184, 248, 178, 238, 255, 248, 255, 255, aSolid);
-
-        // 5 surrounding outward-tilted ice blades bursting from the impact base
         for (int i = 0; i < 5; i++) {
             float angDeg = i * 72.0F + 18.0F;
             float subH = maxH * (0.52F + (i % 2) * 0.18F) * erupt;
@@ -1275,7 +1269,8 @@ public final class TsaritsaVisualRenderer {
             poseStack.popPose();
         }
 
-        // Expanding ground frost ring
+        // PASS 2 (getTranslucentNoDepthWrite): Expanding ground frost ring + rising 4-pointed Cryo star
+        VertexConsumer transVc = bufferSource.getBuffer(ClientAuraRenderer.getTranslucentNoDepthWrite());
         Matrix4f gMat = poseStack.last().pose();
         float ringR = Mth.lerp(WindGliderRenderer.smoothStep01(prog / 0.45F), 0.45F, 2.35F);
         float ringIn = Math.max(0.10F, ringR - 0.38F);
