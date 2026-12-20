@@ -521,6 +521,9 @@ public final class TsaritsaManager {
             Vec3 thrustMid = thrustStart.lerp(thrustEnd, 0.5D);
             ArchonUltiManager.scheduleBurstAction(player, 2, () -> {
                 if (!player.isAlive()) return;
+                ModNetwork.sendCryoArrow(level, thrustStart, thrustEnd, 10, 13);
+                Vec3 spikeGround = new Vec3(thrustEnd.x, player.getY(), thrustEnd.z);
+                ModNetwork.sendCryoArrow(level, spikeGround, spikeGround.add(0.0D, state.netherite ? 2.9D : 2.4D, 0.0D), 14, 16);
                 ModNetwork.sendElectricArc(level, thrustStart, thrustEnd, 9, 0xFF88EEFF);
                 com.velorise.staves.event.ArcaneStaffEvents.freezeWaterNear(level, new Vec3(thrustEnd.x, player.getY(), thrustEnd.z), state.netherite ? 2 : 1);
                 level.sendParticles(ParticleTypes.SNOWFLAKE, thrustEnd.x, thrustEnd.y, thrustEnd.z, 12, 0.22D, 0.18D, 0.22D, 0.04D);
@@ -548,6 +551,8 @@ public final class TsaritsaManager {
 
         // N4 (step == 3): 2-Hit Glacial Cross Flurry (rapid X-slash bypassing i-frames, like Raiden N4)
         if (step == 3) {
+            Vec3 chestOrigin = player.position().add(0.0D, 1.18D, 0.0D);
+            ModNetwork.sendCryoArrow(level, chestOrigin, chestOrigin.add(fwd.scale(state.netherite ? 3.15D : 2.75D)), 12, 14);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.85F, 1.45F);
             for (int hitIdx = 0; hitIdx < 2; hitIdx++) {
@@ -607,6 +612,11 @@ public final class TsaritsaManager {
                 arcEnd = center.add(up.scale(-span * 1.08D)).add(fwd.scale(0.75D));
             }
         }
+        Vec3 slashPivot = player.position().add(0.0D, isFinisher ? 1.35D : 1.15D, 0.0D);
+        int slashStyle = (step == 0) ? 11 : (step == 1 ? 12 : 15);
+        double slashRad = isFinisher ? (state.netherite ? 3.55D : 3.15D) : (state.netherite ? 3.15D : 2.75D);
+        ModNetwork.sendCryoArrow(level, slashPivot, slashPivot.add(fwd.scale(slashRad)), isFinisher ? 13 : 9, slashStyle);
+
         if (isFinisher) {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.85F, 1.05F);
@@ -639,7 +649,9 @@ public final class TsaritsaManager {
                 level.sendParticles(ParticleTypes.SNOWFLAKE, segEnd.x, segEnd.y, segEnd.z, 2, 0.06D, 0.06D, 0.06D, 0.008D);
 
                 if (isFinisher && segIdx == 3) {
-                    // Wide horizontal frost shockwave crescent on finisher landing
+                    // Dramatic ground Cryo ice-spike pillar eruption + horizontal frost shockwave on finisher landing
+                    Vec3 slamGround = new Vec3(arcEnd.x, player.getY(), arcEnd.z);
+                    ModNetwork.sendCryoArrow(level, slamGround, slamGround.add(0.0D, state.netherite ? 3.9D : 3.3D, 0.0D), 18, 16);
                     Vec3 slamL = arcEnd.add(right.scale(-span * 1.45D));
                     Vec3 slamR = arcEnd.add(right.scale(span * 1.45D));
                     ModNetwork.sendElectricArc(level, slamL, slamR, 12, 0xFFA8F4FF);
@@ -889,57 +901,62 @@ public final class TsaritsaManager {
                         40, 4.0D, 2.0D, 4.0D, 0.04D);
             });
         } else {
-            // Variant 2: DPS Burst (Glorious Blessing / Spear Stance — erupts after 38t cast)
+            // Variant 2: DPS Burst (Glorious Blessing / Spear Stance)
+            // Player raises hand UP to summon sky rings & colossal Cryo Ice Spire, then sweeps hand DOWN to drop it!
             ModNetwork.sendStaffAnimation(player, ClientAuraTracker.ANIM_TSARITSA_BURST_DPS);
-            ArchonUltiManager.scheduleBurstAction(player, 26, () -> {
+
+            Vec3 initLook = player.getLookAngle().normalize();
+            Vec3 horizLook = new Vec3(initLook.x, 0.0D, initLook.z);
+            if (horizLook.lengthSqr() < 1.0E-4D) horizLook = Vec3.directionFromRotation(0.0F, player.getYRot());
+            else horizLook = horizLook.normalize();
+            Vec3 targetXZ = player.position().add(horizLook.scale(5.0D));
+            BlockHitResult groundHit = level.clip(new ClipContext(
+                    new Vec3(targetXZ.x, player.getY() + 3.0D, targetXZ.z),
+                    new Vec3(targetXZ.x, player.getY() - 8.0D, targetXZ.z),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player
+            ));
+            final Vec3 spearImpact = groundHit.getType() != HitResult.Type.MISS ? groundHit.getLocation() : targetXZ;
+            final Vec3 skyOrigin = spearImpact.add(0.0D, 15.0D, 0.0D);
+
+            // Immediately spawn the Sky Formation Rings + Colossal Falling Cryo Ice Spire (style 10, 46 ticks = 2.3s)
+            ModNetwork.sendCryoArrow(level, skyOrigin, spearImpact, 46, 10);
+            level.playSound(null, player.getX(), player.getY() + 1.5D, player.getZ(),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2F, 1.25F);
+            level.sendParticles(ParticleTypes.SNOWFLAKE, skyOrigin.x, skyOrigin.y - 1.5D, skyOrigin.z,
+                    28, 2.6D, 0.8D, 2.6D, 0.03D);
+
+            // Synchronize impact shockwave, radial crystal eruptions & AoE damage with spire landing (tick 24)
+            ArchonUltiManager.scheduleBurstAction(player, 24, () -> {
                 if (!player.isAlive() || !(player.level() instanceof ServerLevel sl)) return;
                 com.velorise.staves.advancement.ModAdvancements.trigger(player, com.velorise.staves.advancement.ModAdvancements.EVENT_NO_LOVE_LEFT);
                 long eruptNow = sl.getGameTime();
                 state.spearStanceUntilTick = Math.max(state.spearStanceUntilTick, eruptNow + DPS_BURST_SEAL_TICKS);
                 state.dpsSealUntilTick = eruptNow + DPS_BURST_SEAL_TICKS;
-                state.dpsIceFieldCenter = player.position();
+                state.dpsIceFieldCenter = spearImpact;
                 state.punishmentCharges = 3;
                 syncStateToClients(player, state, eruptNow);
 
                 // Apply 10.0s cooldown lock onto all other ArcaneStaffItems in inventory (hotbar switching for food/blocks stays free!)
                 sealAllOtherStaves(player, DPS_BURST_SEAL_TICKS);
 
-                // Hurl Colossal Ice Spear straight down-forward aiming 5 blocks ahead
-                Vec3 look = player.getLookAngle().normalize();
-                Vec3 horizLook = new Vec3(look.x, 0.0D, look.z);
-                if (horizLook.lengthSqr() < 1.0E-4D) horizLook = Vec3.directionFromRotation(0.0F, player.getYRot());
-                else horizLook = horizLook.normalize();
-                Vec3 targetXZ = player.position().add(horizLook.scale(5.0D));
-                BlockHitResult groundHit = sl.clip(new ClipContext(
-                        new Vec3(targetXZ.x, player.getY() + 3.0D, targetXZ.z),
-                        new Vec3(targetXZ.x, player.getY() - 8.0D, targetXZ.z),
-                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player
-                ));
-                Vec3 spearImpact = groundHit.getType() != HitResult.Type.MISS ? groundHit.getLocation() : targetXZ;
-                state.dpsIceFieldCenter = spearImpact;
-
                 ModNetwork.sendTsaritsaPolarField(sl, spearImpact, 7.5D, DPS_BURST_SEAL_TICKS, 2);
-                Vec3 throwOrigin = player.position().add(horizLook.x * 0.45D, 2.35D, horizLook.z * 0.45D);
-                ModNetwork.sendCryoArrow(sl, throwOrigin, spearImpact, 22, 3);
-                // 8 Cryo arrows raining straight down around the impact zone right after the spear throw
-                for (int a = 0; a < 8; a++) {
-                    final int arrowIdx = a;
-                    final double ang = (a * Math.PI * 2.0D / 8.0D) + (sl.random.nextDouble() - 0.5D) * 0.45D;
-                    final double dist = 1.6D + sl.random.nextDouble() * 3.4D;
-                    final Vec3 landPos = spearImpact.add(Math.cos(ang) * dist, 0.05D, Math.sin(ang) * dist);
-                    final Vec3 skyStart = landPos.add((sl.random.nextDouble() - 0.5D) * 0.8D, 7.5D + sl.random.nextDouble() * 2.0D, (sl.random.nextDouble() - 0.5D) * 0.8D);
-                    ArchonUltiManager.scheduleBurstAction(player, 2 + (arrowIdx / 2), () -> {
-                        if (!player.isAlive() || !(player.level() instanceof ServerLevel al)) return;
-                        ModNetwork.sendCryoArrow(al, skyStart, landPos, 16, 2);
-                        al.sendParticles(ParticleTypes.SNOWFLAKE, landPos.x, landPos.y + 0.2D, landPos.z, 10, 0.35D, 0.25D, 0.35D, 0.03D);
-                    });
+
+                // 6 layered radial ground Cryo ice-spike eruptions around the colossal impact crater
+                for (int k = 0; k < 6; k++) {
+                    double ang = k * Math.PI * 2.0D / 6.0D;
+                    double rad = 3.4D + (k % 2) * 1.3D;
+                    Vec3 spikePos = spearImpact.add(Math.cos(ang) * rad, 0.0D, Math.sin(ang) * rad);
+                    ModNetwork.sendCryoArrow(sl, spikePos, spikePos.add(0.0D, 3.0D + (k % 2) * 0.9D, 0.0D), 22, 16);
                 }
-                sl.sendParticles(ParticleTypes.SNOWFLAKE, spearImpact.x, spearImpact.y + 0.5D, spearImpact.z,
-                        70, 3.5D, 1.2D, 3.5D, 0.08D);
-                sl.sendParticles(ParticleTypes.END_ROD, spearImpact.x, spearImpact.y + 1.0D, spearImpact.z,
-                        40, 3.0D, 1.5D, 3.0D, 0.05D);
+
+                sl.sendParticles(ParticleTypes.SNOWFLAKE, spearImpact.x, spearImpact.y + 0.6D, spearImpact.z,
+                        85, 4.0D, 1.6D, 4.0D, 0.10D);
+                sl.sendParticles(ParticleTypes.END_ROD, spearImpact.x, spearImpact.y + 1.2D, spearImpact.z,
+                        50, 3.4D, 1.8D, 3.4D, 0.06D);
                 sl.playSound(null, spearImpact.x, spearImpact.y, spearImpact.z,
                         SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.4F, 1.15F);
+                sl.playSound(null, spearImpact.x, spearImpact.y, spearImpact.z,
+                        SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.3F, 0.72F);
 
                 float burstDmg = (float) StavesConfig.getDamage(ArcaneStaffItem.Kind.TSARITSA_BOW) * (state.netherite ? 3.4F : 2.9F);
                 AABB box = new AABB(spearImpact.x - 7.5D, spearImpact.y - 3.0D, spearImpact.z - 7.5D,
@@ -994,9 +1011,10 @@ public final class TsaritsaManager {
                 ? target.position()
                 : player.position().add(look.scale(5.0D));
 
-        // Colossal Ice Spear descending from the sky onto strikePos
+        // Colossal Ice Spear descending from the sky + ground Cryo ice-spike pillar eruption on strikePos
         Vec3 skyOrigin = strikePos.add(0.0D, 9.0D, 0.0D);
         ModNetwork.sendCryoArrow(level, skyOrigin, strikePos.add(0.0D, 0.3D, 0.0D), 16, 3);
+        ModNetwork.sendCryoArrow(level, strikePos, strikePos.add(0.0D, 3.6D, 0.0D), 18, 16);
         level.sendParticles(ParticleTypes.SNOWFLAKE, strikePos.x, strikePos.y + 0.5D, strikePos.z,
                 40, 2.0D, 0.8D, 2.0D, 0.06D);
         level.sendParticles(ParticleTypes.END_ROD, strikePos.x, strikePos.y + 1.0D, strikePos.z,
