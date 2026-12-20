@@ -41,7 +41,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class TsaritsaManager {
 
     public static final int AZURE_CROWN_DURATION_TICKS = 400; // 20.0s
-    public static final int AZURE_CROWN_FIRE_INTERVAL_TICKS = 40; // 2.0s
+    public static final int AZURE_CROWN_FIRE_INTERVAL_TICKS = 42; // 2.1s (exact video cadence)
     public static final int SPEAR_STANCE_DURATION_TICKS = 240; // 12.0s
     public static final int HOLD_E_CHARGE_TICKS = 16; // 0.8s hold to transform into Spear Stance
     public static final int BOW_FULL_CHARGE_TICKS = 18; // 3 stages: 0..5 (_0), 6..17 (_1), 18+ (_2)
@@ -808,7 +808,7 @@ public final class TsaritsaManager {
         // Summon Azure Star Crown in Bow Stance
         state.spearStanceUntilTick = 0L;
         state.azureCrownUntilTick = now + AZURE_CROWN_DURATION_TICKS;
-        state.nextCrownStarTick = now + 10L;
+        state.nextCrownStarTick = now + 30L;
 
         ModNetwork.sendStaffAnimation(player, ClientAuraTracker.ANIM_TSARITSA_TAP_E);
         syncStateToClients(player, state, now);
@@ -1270,70 +1270,79 @@ public final class TsaritsaManager {
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player
         ));
         Vec3 zoneCenter = groundHit.getType() != HitResult.Type.MISS ? groundHit.getLocation() : anchor.position();
-        double hitboxRadius = supportBurstBoosted ? 4.3D : 3.8D;
-        Vec3 ringCenter = zoneCenter.add(0.0D, 5.8D, 0.0D);
+        double hitboxRadius = supportBurstBoosted ? 4.8D : 4.2D;
+        Vec3 ringCenter = zoneCenter.add(0.0D, 8.2D, 0.0D);
 
-        // Summon overhead Cryo Ice Ring above the enemy + subtle ground hitbox sigil (style 18, 32t)
-        ModNetwork.sendCryoArrow(level, ringCenter, zoneCenter, 32, 18);
+        // Summon overhead Cryo Ice Ring + subtle frost-filigree ground hitbox (style 18, 18t = 0.9s)
+        ModNetwork.sendCryoArrow(level, ringCenter, zoneCenter, 22, 18);
         level.playSound(null, zoneCenter.x, zoneCenter.y + 3.0D, zoneCenter.z,
-                SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.85F, 1.55F);
+                SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.85F, 1.60F);
 
-        // Rhythmic staggered volley: 5 pulses spaced 3 ticks apart, classic Cryo arrows (style 1) raining across the hitbox
-        final int pulses = 5;
-        final int arrowsPerPulse = supportBurstBoosted ? 3 : 2;
-        final float pulseDmg = (float) StavesConfig.getDamage(ArcaneStaffItem.Kind.TSARITSA_BOW)
-                * (supportBurstBoosted ? 0.52F : 0.42F) * (state.netherite ? 1.15F : 1.0F);
-
-        for (int pulse = 0; pulse < pulses; pulse++) {
-            final int pIdx = pulse;
-            Runnable firePulse = () -> {
+        // Wide-area stratified diagonal Cryo arrow rain (matching Ref Imgs 3-5):
+        // Brief 3t (0.15s) gather -> 7 arrows (10 when Burst-boosted) distributed evenly across the arena with independent 12-24 deg diagonal slants
+        final int totalArrows = supportBurstBoosted ? 10 : 7;
+        final double waveBaseAngle = level.getRandom().nextDouble() * Math.PI * 2.0D;
+        final int wavePairs = (totalArrows + 1) / 2;
+        for (int w = 0; w < wavePairs; w++) {
+            final int waveIdx = w;
+            final int countThisTick = Math.min(2, totalArrows - w * 2);
+            ArchonUltiManager.scheduleBurstAction(player, 3 + waveIdx, () -> {
                 if (!player.isAlive() || !(player.level() instanceof ServerLevel sl)) return;
                 net.minecraft.util.RandomSource rng = sl.getRandom();
-                sl.playSound(null, zoneCenter.x, zoneCenter.y + 1.5D, zoneCenter.z,
-                        SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.68F, 1.55F + pIdx * 0.06F);
-                for (int i = 0; i < arrowsPerPulse; i++) {
-                    double topAngle = rng.nextDouble() * Math.PI * 2.0D;
-                    double topDist = 0.40D + rng.nextDouble() * (hitboxRadius * 0.72D);
-                    Vec3 startPos = ringCenter.add(
-                            Math.cos(topAngle) * topDist,
-                            (rng.nextDouble() - 0.5D) * 0.35D,
-                            Math.sin(topAngle) * topDist
-                    );
-                    double botAngle = topAngle + (rng.nextDouble() - 0.5D) * 1.10D;
-                    double botDist = rng.nextDouble() * hitboxRadius;
-                    Vec3 impactPos = zoneCenter.add(
-                            Math.cos(botAngle) * botDist,
-                            0.06D,
-                            Math.sin(botAngle) * botDist
-                    );
-                    // Classic Cryo arrow projectile (style 1)
-                    ModNetwork.sendCryoArrow(sl, startPos, impactPos, 9, 1);
-                    sl.sendParticles(ParticleTypes.SNOWFLAKE, impactPos.x, impactPos.y + 0.14D, impactPos.z, 3, 0.12D, 0.08D, 0.12D, 0.02D);
-                    sl.sendParticles(ParticleTypes.END_ROD, impactPos.x, impactPos.y + 0.12D, impactPos.z, 1, 0.05D, 0.04D, 0.05D, 0.01D);
+                if (waveIdx == 0 || waveIdx == 2) {
+                    sl.playSound(null, zoneCenter.x, zoneCenter.y + 1.8D, zoneCenter.z,
+                            SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 0.78F, 1.60F + waveIdx * 0.08F);
                 }
-                // Apply rhythmic AoE Cryo damage on pulse 0 and pulse 3
-                if (pIdx == 0 || pIdx == 3) {
-                    AABB zoneBox = new AABB(
-                            zoneCenter.x - hitboxRadius, zoneCenter.y - 1.5D, zoneCenter.z - hitboxRadius,
-                            zoneCenter.x + hitboxRadius, zoneCenter.y + 4.5D, zoneCenter.z + hitboxRadius
-                    );
-                    List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, zoneBox,
-                            e -> e != player && e.isAlive() && isValidCombatTarget(player, e)
-                                    && e.position().subtract(zoneCenter).horizontalDistanceSqr() <= hitboxRadius * hitboxRadius);
-                    for (LivingEntity target : victims) {
-                        float finalDmg = applyStellarAndCrownMultipliers(player, target, Element.CRYO, pulseDmg);
-                        target.invulnerableTime = 0;
-                        ElementalGaugeManager.applyElement(target, Element.CRYO, player, finalDmg, 1.0F);
-                        RaidenManager.tryTriggerRaidenEye(target, player);
+                for (int j = 0; j < countThisTick; j++) {
+                    int arrowOrdinal = waveIdx * 2 + j;
+                    // Golden-angle stratified distribution across the wide arena (guarantees full left/right/front/back spread like Imgs 3-5)
+                    double botAngle = waveBaseAngle + arrowOrdinal * 2.399963229728653D + (rng.nextDouble() - 0.5D) * 0.42D;
+                    double radialFrac = Math.sqrt((arrowOrdinal + 0.35D + rng.nextDouble() * 0.55D) / (double) totalArrows);
+                    double botDist = radialFrac * (hitboxRadius * 0.95D);
+                    double ix = Math.cos(botAngle) * botDist;
+                    double iz = Math.sin(botAngle) * botDist;
+                    Vec3 impactPos = zoneCenter.add(ix, 0.05D, iz);
+
+                    // Natural moderate diagonal slant (1.5..2.8 blocks horizontal offset over 8.2 blocks drop => ~10-20 deg varied tilt)
+                    double slantAngle = rng.nextDouble() * Math.PI * 2.0D;
+                    double slantDist = 1.55D + rng.nextDouble() * 1.25D;
+                    double sx = ix + Math.cos(slantAngle) * slantDist;
+                    double sz = iz + Math.sin(slantAngle) * slantDist;
+                    double maxSkyR = hitboxRadius * 1.15D;
+                    double sLen = Math.hypot(sx, sz);
+                    if (sLen > maxSkyR) {
+                        sx *= maxSkyR / sLen;
+                        sz *= maxSkyR / sLen;
                     }
+                    Vec3 startPos = ringCenter.add(sx, (rng.nextDouble() - 0.5D) * 0.65D, sz);
+                    // Style 20: Long tapered Cryo rain arrow + razor streak + starburst & upward frost shards
+                    ModNetwork.sendCryoArrow(sl, startPos, impactPos, 14, 20);
+                    sl.sendParticles(ParticleTypes.SNOWFLAKE, impactPos.x, impactPos.y + 0.14D, impactPos.z, 3, 0.12D, 0.06D, 0.12D, 0.02D);
                 }
-            };
-            if (pulse == 0) {
-                firePulse.run();
-            } else {
-                ArchonUltiManager.scheduleBurstAction(player, pulse * 3, firePulse);
-            }
+            });
         }
+
+        // Single crisp AoE Cryo damage hit at tick 6 (exact frame the salvo pierces the ground!)
+        final float starDmg = (float) StavesConfig.getDamage(ArcaneStaffItem.Kind.TSARITSA_BOW)
+                * (supportBurstBoosted ? 0.95F : 0.75F) * (state.netherite ? 1.15F : 1.0F);
+        ArchonUltiManager.scheduleBurstAction(player, 6, () -> {
+            if (!player.isAlive() || !(player.level() instanceof ServerLevel sl)) return;
+            sl.playSound(null, zoneCenter.x, zoneCenter.y + 0.5D, zoneCenter.z,
+                    SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.65F, 1.55F);
+            AABB zoneBox = new AABB(
+                    zoneCenter.x - hitboxRadius, zoneCenter.y - 1.5D, zoneCenter.z - hitboxRadius,
+                    zoneCenter.x + hitboxRadius, zoneCenter.y + 4.5D, zoneCenter.z + hitboxRadius
+            );
+            List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, zoneBox,
+                    e -> e != player && e.isAlive() && isValidCombatTarget(player, e)
+                            && e.position().subtract(zoneCenter).horizontalDistanceSqr() <= hitboxRadius * hitboxRadius);
+            for (LivingEntity target : victims) {
+                float finalDmg = applyStellarAndCrownMultipliers(player, target, Element.CRYO, starDmg);
+                target.invulnerableTime = 0;
+                ElementalGaugeManager.applyElement(target, Element.CRYO, player, finalDmg, 1.0F);
+                RaidenManager.tryTriggerRaidenEye(target, player);
+            }
+        });
     }
 
     private static void triggerUnsealDetonation(ServerPlayer player, ServerLevel level, TsaritsaPlayerState state) {
