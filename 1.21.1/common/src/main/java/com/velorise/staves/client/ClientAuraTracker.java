@@ -959,7 +959,7 @@ public final class ClientAuraTracker {
             case ANIM_TSARITSA_SPEAR_NA_5 -> 560L;
             case ANIM_TSARITSA_BURST_SUPPORT -> 2000L;
             case ANIM_TSARITSA_BURST_DPS -> 2000L;
-            case ANIM_TSARITSA_PUNISHMENT -> 520L;
+            case ANIM_TSARITSA_PUNISHMENT -> 1150L;
             case ANIM_TSARITSA_UNSEAL -> 650L;
             case ANIM_DASH_IMPULSE -> 380L;
             default -> 600L;

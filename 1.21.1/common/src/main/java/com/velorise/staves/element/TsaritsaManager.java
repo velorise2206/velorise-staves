@@ -794,7 +794,14 @@ public final class TsaritsaManager {
         state.netherite = isHoldingNetheriteTsaritsa(player);
         long now = level.getGameTime();
 
-        // Exit Spear Stance if active and summon Azure Star Crown
+        // In Spear Stance (DPS mode), Tap Right-Click performs the Aerial Cryo Bow Dive-Shot (7s-10s)!
+        // (Hold Right-Click still exits Spear Stance back to Bow mode.)
+        if (isSpearStanceActive(player)) {
+            performAerialSpearBowShot(player, level, state, now, false);
+            return;
+        }
+
+        // Summon Azure Star Crown in Bow Stance
         state.spearStanceUntilTick = 0L;
         state.azureCrownUntilTick = now + AZURE_CROWN_DURATION_TICKS;
         state.nextCrownStarTick = now + 10L;
@@ -999,41 +1006,101 @@ public final class TsaritsaManager {
         if (now >= state.lastPunishmentTick && now - state.lastPunishmentTick < 10L) return false;
 
         state.punishmentCharges--;
+        performAerialSpearBowShot(player, level, state, now, true);
+        return true;
+    }
+
+    /**
+     * Spear-Stance Aerial Cryo Bow Dive-Shot (Tap Right-Click in Spear Stance or Stellar Punishment):
+     * Leaps into the air, draws the radiant Cryo Bow downward, and fires a colossal Cryo Star-Arrow beam
+     * that erupts into a vertical glacial pillar & radial crystal spike explosion!
+     */
+    private static void performAerialSpearBowShot(
+            ServerPlayer player,
+            ServerLevel level,
+            TsaritsaPlayerState state,
+            long now,
+            boolean isStellarPunishment
+    ) {
+        long cd = isStellarPunishment ? 12L : 26L;
+        if (!isStellarPunishment && now >= state.lastPunishmentTick && now - state.lastPunishmentTick < cd) {
+            return;
+        }
         state.lastPunishmentTick = now;
 
         ModNetwork.sendStaffAnimation(player, ClientAuraTracker.ANIM_TSARITSA_PUNISHMENT);
         syncStateToClients(player, state, now);
 
-        Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle().normalize();
-        LivingEntity target = raycastTarget(level, player, eye, look, 20.0D);
-        Vec3 strikePos = target != null
-                ? target.position()
-                : player.position().add(look.scale(5.0D));
-
-        // Colossal Ice Spear descending from the sky + ground Cryo ice-spike pillar eruption on strikePos
-        Vec3 skyOrigin = strikePos.add(0.0D, 9.0D, 0.0D);
-        ModNetwork.sendCryoArrow(level, skyOrigin, strikePos.add(0.0D, 0.3D, 0.0D), 16, 3);
-        ModNetwork.sendCryoArrow(level, strikePos, strikePos.add(0.0D, 3.6D, 0.0D), 18, 16);
-        level.sendParticles(ParticleTypes.SNOWFLAKE, strikePos.x, strikePos.y + 0.5D, strikePos.z,
-                40, 2.0D, 0.8D, 2.0D, 0.06D);
-        level.sendParticles(ParticleTypes.END_ROD, strikePos.x, strikePos.y + 1.0D, strikePos.z,
-                24, 1.5D, 1.2D, 1.5D, 0.04D);
-        level.playSound(null, strikePos.x, strikePos.y, strikePos.z,
-                SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.2F, 0.85F);
-
-        float strikeDmg = (float) StavesConfig.getDamage(ArcaneStaffItem.Kind.TSARITSA_BOW) * (state.netherite ? 2.25F : 1.95F);
-        AABB box = new AABB(strikePos.x - 4.0D, strikePos.y - 2.0D, strikePos.z - 4.0D,
-                strikePos.x + 4.0D, strikePos.y + 3.0D, strikePos.z + 4.0D);
-        List<LivingEntity> victims = level.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e != player && e.isAlive() && isValidCombatTarget(player, e));
-        for (LivingEntity victim : victims) {
-            float finalDmg = applyStellarAndCrownMultipliers(player, victim, Element.CRYO, strikeDmg);
-            victim.invulnerableTime = 0;
-            ElementalGaugeManager.applyElement(victim, Element.CRYO, player, finalDmg, 1.5F);
+        // Crisp acrobatic upward hop + icy chime as Tsaritsa leaps and draws the Cryo Bow
+        if (player.onGround()) {
+            Vec3 curVel = player.getDeltaMovement();
+            player.setDeltaMovement(curVel.x * 0.6D, 0.42D, curVel.z * 0.6D);
+            player.hurtMarked = true;
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
         }
+        player.fallDistance = 0.0F;
+        level.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.05F, 1.45F);
+        level.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
+                SoundEvents.CROSSBOW_LOADING_START, SoundSource.PLAYERS, 0.9F, 1.25F);
+        level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.1D, player.getZ(),
+                18, 0.55D, 0.45D, 0.55D, 0.04D);
 
-        return true;
+        // Release the colossal downward Cryo Star-Arrow at tick 14 (700ms = exact mid-air bow release!)
+        ArchonUltiManager.scheduleBurstAction(player, 14, () -> {
+            if (!player.isAlive() || !(player.level() instanceof ServerLevel sl)) return;
+            player.fallDistance = 0.0F;
+            Vec3 eye = player.getEyePosition().add(0.0D, 1.1D, 0.0D);
+            Vec3 look = player.getLookAngle().normalize();
+            LivingEntity target = raycastTarget(sl, player, eye, look, 20.0D);
+            Vec3 strikePos;
+            if (target != null) {
+                strikePos = target.position();
+            } else {
+                Vec3 horizLook = new Vec3(look.x, 0.0D, look.z);
+                if (horizLook.lengthSqr() < 1.0E-4D) horizLook = Vec3.directionFromRotation(0.0F, player.getYRot());
+                else horizLook = horizLook.normalize();
+                Vec3 aimXZ = player.position().add(horizLook.scale(6.0D));
+                BlockHitResult hit = sl.clip(new ClipContext(
+                        new Vec3(aimXZ.x, player.getY() + 4.0D, aimXZ.z),
+                        new Vec3(aimXZ.x, player.getY() - 10.0D, aimXZ.z),
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player
+                ));
+                strikePos = hit.getType() != HitResult.Type.MISS ? hit.getLocation() : aimXZ;
+            }
+
+            Vec3 bowOrigin = player.getEyePosition().add(look.scale(0.85D)).add(0.0D, 1.15D, 0.0D);
+            // Style 17: Blazing downward Cryo Star-Arrow Beam + vertical glacial light column
+            ModNetwork.sendCryoArrow(sl, bowOrigin, strikePos, 20, 17);
+            // Style 16: Massive Ground Cryo Ice-Spike Pillar Eruption at impact
+            ModNetwork.sendCryoArrow(sl, strikePos, strikePos.add(0.0D, state.netherite ? 4.3D : 3.7D, 0.0D), 22, 16);
+
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, strikePos.x, strikePos.y + 0.6D, strikePos.z,
+                    55, 2.4D, 1.0D, 2.4D, 0.08D);
+            sl.sendParticles(ParticleTypes.END_ROD, strikePos.x, strikePos.y + 1.2D, strikePos.z,
+                    30, 1.8D, 1.4D, 1.8D, 0.05D);
+            sl.playSound(null, player.getX(), player.getY() + 1.5D, player.getZ(),
+                    SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.1F, 1.35F);
+            sl.playSound(null, strikePos.x, strikePos.y, strikePos.z,
+                    SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 1.15F, 1.30F);
+            sl.playSound(null, strikePos.x, strikePos.y, strikePos.z,
+                    SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.1F, 0.90F);
+
+            float mult = isStellarPunishment
+                    ? (state.netherite ? 2.25F : 1.95F)
+                    : (state.netherite ? 1.90F : 1.65F);
+            float strikeDmg = (float) StavesConfig.getDamage(ArcaneStaffItem.Kind.TSARITSA_BOW) * mult;
+            AABB box = new AABB(strikePos.x - 4.5D, strikePos.y - 2.0D, strikePos.z - 4.5D,
+                    strikePos.x + 4.5D, strikePos.y + 3.5D, strikePos.z + 4.5D);
+            List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
+                    e -> e != player && e.isAlive() && isValidCombatTarget(player, e));
+            for (LivingEntity victim : victims) {
+                float finalDmg = applyStellarAndCrownMultipliers(player, victim, Element.CRYO, strikeDmg);
+                victim.invulnerableTime = 0;
+                ElementalGaugeManager.applyElement(victim, Element.CRYO, player, finalDmg, 1.5F);
+            }
+            checkEndCrystalsNear(sl, strikePos, 4.5D, player);
+        });
     }
 
     /**

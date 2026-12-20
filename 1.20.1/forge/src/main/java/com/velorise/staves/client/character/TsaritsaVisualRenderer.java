@@ -34,6 +34,16 @@ public final class TsaritsaVisualRenderer {
             new ResourceLocation("velorise_staves", "textures/item/tsaritsa_spear_in_hand.png");
     private static final ResourceLocation NETHERITE_TSARITSA_SPEAR_TEXTURE =
             new ResourceLocation("velorise_staves", "textures/item/netherite_tsaritsa_spear_in_hand.png");
+    private static final ResourceLocation[] TSARITSA_BOW_PULL_TEXTURES = new ResourceLocation[]{
+            new ResourceLocation("velorise_staves", "textures/item/tsaritsa_bow_in_hand_pulling_0.png"),
+            new ResourceLocation("velorise_staves", "textures/item/tsaritsa_bow_in_hand_pulling_1.png"),
+            new ResourceLocation("velorise_staves", "textures/item/tsaritsa_bow_in_hand_pulling_2.png")
+    };
+    private static final ResourceLocation[] NETHERITE_TSARITSA_BOW_PULL_TEXTURES = new ResourceLocation[]{
+            new ResourceLocation("velorise_staves", "textures/item/netherite_tsaritsa_bow_in_hand_pulling_0.png"),
+            new ResourceLocation("velorise_staves", "textures/item/netherite_tsaritsa_bow_in_hand_pulling_1.png"),
+            new ResourceLocation("velorise_staves", "textures/item/netherite_tsaritsa_bow_in_hand_pulling_2.png")
+    };
     private static com.velorise.staves.client.model.TsaritsaIceThroneModel<net.minecraft.world.entity.Entity> throneModel;
 
     private static com.velorise.staves.client.model.TsaritsaIceThroneModel<net.minecraft.world.entity.Entity> getOrBakeThroneModel() {
@@ -259,14 +269,24 @@ public final class TsaritsaVisualRenderer {
         if (entity == null) return 0.0F;
         ClientAuraTracker.AuraDisplayData d = ClientAuraTracker.get(entity.getId());
         long now = System.currentTimeMillis();
-        if (d == null || now >= d.staffAnimUntil || d.staffAnimType != ClientAuraTracker.ANIM_TSARITSA_BURST_DPS) {
+        if (d == null || now >= d.staffAnimUntil) {
             return 0.0F;
         }
-        float totalMs = Math.max(1.0F, (float) (d.staffAnimUntil - d.staffAnimStartTime));
-        float t = Mth.clamp((now - d.staffAnimStartTime) / totalMs, 0.0F, 1.0F);
-        float rise = (t < 0.22F) ? WindGliderRenderer.smoothStep01(t / 0.22F)
-                : (t < 0.76F ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((t - 0.76F) / 0.24F));
-        return 0.58F * rise;
+        if (d.staffAnimType == ClientAuraTracker.ANIM_TSARITSA_BURST_DPS) {
+            float totalMs = Math.max(1.0F, (float) (d.staffAnimUntil - d.staffAnimStartTime));
+            float t = Mth.clamp((now - d.staffAnimStartTime) / totalMs, 0.0F, 1.0F);
+            float rise = (t < 0.22F) ? WindGliderRenderer.smoothStep01(t / 0.22F)
+                    : (t < 0.76F ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((t - 0.76F) / 0.24F));
+            return 0.58F * rise;
+        }
+        if (d.staffAnimType == ClientAuraTracker.ANIM_TSARITSA_PUNISHMENT) {
+            float totalMs = Math.max(1.0F, (float) (d.staffAnimUntil - d.staffAnimStartTime));
+            float t = Mth.clamp((now - d.staffAnimStartTime) / totalMs, 0.0F, 1.0F);
+            float rise = (t < 0.22F) ? WindGliderRenderer.smoothStep01(t / 0.22F)
+                    : (t < 0.76F ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((t - 0.76F) / 0.24F));
+            return 1.35F * rise;
+        }
+        return 0.0F;
     }
 
     public static boolean applyActionHumanoidAnimation(LivingEntity entity, HumanoidModel<?> model, int activeAnim, float t) {
@@ -443,6 +463,54 @@ public final class TsaritsaVisualRenderer {
             }
             return true;
         }
+        if (activeAnim == ClientAuraTracker.ANIM_TSARITSA_PUNISHMENT) {
+            float w = (t < 0.14F) ? WindGliderRenderer.smoothStep01(t / 0.14F)
+                    : (t < 0.84F ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((t - 0.84F) / 0.16F));
+            float liftProg = (t < 0.22F) ? WindGliderRenderer.smoothStep01(t / 0.22F)
+                    : (t < 0.76F ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((t - 0.76F) / 0.24F));
+            float liftY = -1.35F * 16.0F * liftProg;
+            model.head.y += liftY;
+            model.hat.y += liftY;
+            model.body.y += liftY;
+            model.rightArm.y += liftY;
+            model.leftArm.y += liftY;
+            model.rightLeg.y += liftY;
+            model.leftLeg.y += liftY;
+
+            model.rightArmPose = HumanoidModel.ArmPose.EMPTY;
+            model.leftArmPose = HumanoidModel.ArmPose.EMPTY;
+
+            // Dynamic airborne archer legs (matching 8.3s..9.0s leap pose)
+            model.leftLeg.xRot = Mth.lerp(liftProg, model.leftLeg.xRot, 0.42F);
+            model.rightLeg.xRot = Mth.lerp(liftProg, model.rightLeg.xRot, -0.62F);
+            model.leftLeg.zRot = Mth.lerp(liftProg, model.leftLeg.zRot, -0.10F);
+            model.rightLeg.zRot = Mth.lerp(liftProg, model.rightLeg.zRot, 0.10F);
+
+            // Lean forward looking down at target below while drawing Cryo Bow
+            model.body.xRot = Mth.lerp(w, model.body.xRot, 0.26F);
+            model.body.yRot = Mth.lerp(w, model.body.yRot, -0.34F);
+            model.head.xRot = Mth.lerp(w, model.head.xRot, 0.44F);
+            model.hat.copyFrom(model.head);
+
+            // Left arm extends forward-downward holding the radiant Cryo Bow
+            model.leftArm.xRot = Mth.lerp(w, model.leftArm.xRot, -1.04F);
+            model.leftArm.yRot = Mth.lerp(w, model.leftArm.yRot, 0.24F);
+            model.leftArm.zRot = Mth.lerp(w, model.leftArm.zRot, -0.10F);
+
+            if (t < 0.62F) {
+                float pull = WindGliderRenderer.smoothStep01((t - 0.12F) / 0.44F);
+                model.rightArm.xRot = Mth.lerp(w, model.rightArm.xRot, Mth.lerp(pull, -1.02F, -1.42F));
+                model.rightArm.yRot = Mth.lerp(w, model.rightArm.yRot, Mth.lerp(pull, -0.32F, -0.62F));
+                model.rightArm.zRot = Mth.lerp(w, model.rightArm.zRot, Mth.lerp(pull, 0.08F, 0.22F));
+            } else {
+                // Crisp release snap back!
+                float rel = WindGliderRenderer.smoothStep01((t - 0.62F) / 0.14F);
+                model.rightArm.xRot = Mth.lerp(w, model.rightArm.xRot, Mth.lerp(rel, -1.42F, -0.68F));
+                model.rightArm.yRot = Mth.lerp(w, model.rightArm.yRot, Mth.lerp(rel, -0.62F, -0.12F));
+                model.rightArm.zRot = Mth.lerp(w, model.rightArm.zRot, Mth.lerp(rel, 0.22F, 0.46F));
+            }
+            return true;
+        }
         return false;
     }
 
@@ -533,10 +601,11 @@ public final class TsaritsaVisualRenderer {
                 || ArcaneStaffItem.getEffectiveKind(entity.getMainHandItem()) == ArcaneStaffItem.Kind.TSARITSA_SPEAR
                 || (!ArcaneStaffItem.isGenshinCharacterWeapon(entity.getMainHandItem())
                 && ArcaneStaffItem.getEffectiveKind(entity.getOffhandItem()) == ArcaneStaffItem.Kind.TSARITSA_SPEAR);
-        boolean showBackSpear = spearStance && !ClientAuraTracker.isTsaritsaSpearNaAnim(activeAnim);
+        boolean isAerialBow = (activeAnim == ClientAuraTracker.ANIM_TSARITSA_PUNISHMENT);
+        boolean showBackSpear = spearStance && !ClientAuraTracker.isTsaritsaSpearNaAnim(activeAnim) && !isAerialBow;
 
         renderIdleThrone(entity, poseStack, buffer);
-        if (!crown && !supportBurst && !dpsSeal && !showBackSpear && activeAnim != ClientAuraTracker.ANIM_TSARITSA_BURST_DPS) return;
+        if (!crown && !supportBurst && !dpsSeal && !showBackSpear && !isAerialBow && activeAnim != ClientAuraTracker.ANIM_TSARITSA_BURST_DPS) return;
 
         Minecraft mc = Minecraft.getInstance();
         boolean isFirstPersonSelf = mc.player != null && id == mc.player.getId() && mc.options.getCameraType().isFirstPerson();
@@ -549,7 +618,6 @@ public final class TsaritsaVisualRenderer {
             d.tsaritsaIdleYawSet = true;
         }
         float bodyYaw = (d != null && d.tsaritsaIdleYawSet) ? d.tsaritsaIdleYaw : Mth.rotLerp(pt, entity.yBodyRotO, entity.yBodyRot);
-        VertexConsumer vc = buffer.getBuffer(ClientAuraRenderer. getTranslucentNoDepthWrite());
 
         float idleLift = ClientAuraRenderer.getTotalLevitationOffsetY(entity, pt);
 
@@ -589,6 +657,7 @@ public final class TsaritsaVisualRenderer {
 
 
         if (dpsSeal) {
+            VertexConsumer vc = buffer.getBuffer(ClientAuraRenderer.getTranslucentNoDepthWrite());
             poseStack.pushPose();
             poseStack.translate(0.0F, entity.getBbHeight() * 0.55F + idleLift, 0.0F);
             poseStack.mulPose(Axis.YP.rotationDegrees(-time * 3.5F));
@@ -606,6 +675,75 @@ public final class TsaritsaVisualRenderer {
             float liveBodyYaw = Mth.rotLerp(pt, entity.yBodyRotO, entity.yBodyRot);
             renderFloatingBackSpear(entity, poseStack, buffer, liveBodyYaw, time, idleLift);
         }
+
+        if (isAerialBow && d != null) {
+            float totalMs = Math.max(1.0F, (float) (d.staffAnimUntil - d.staffAnimStartTime));
+            float tBow = Mth.clamp((now - d.staffAnimStartTime) / totalMs, 0.0F, 1.0F);
+            float liveBodyYaw = Mth.rotLerp(pt, entity.yBodyRotO, entity.yBodyRot);
+            renderAerialBowDraw(entity, poseStack, buffer, liveBodyYaw, tBow, idleLift);
+        }
+    }
+
+    private static void renderAerialBowDraw(
+            LivingEntity entity,
+            PoseStack poseStack,
+            MultiBufferSource buffer,
+            float bodyYaw,
+            float t,
+            float idleLift
+    ) {
+        if (t < 0.12F || t > 0.84F) return;
+        ItemStack mainStack = entity.getMainHandItem();
+        ItemStack offStack = entity.getOffhandItem();
+        ItemStack refStack = (ArcaneStaffItem.getEffectiveKind(mainStack) == ArcaneStaffItem.Kind.TSARITSA_SPEAR
+                || ArcaneStaffItem.getEffectiveKind(mainStack) == ArcaneStaffItem.Kind.TSARITSA_BOW)
+                ? mainStack : offStack;
+        boolean isNetherite = !refStack.isEmpty()
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(refStack.getItem()).getPath().contains("netherite");
+        ResourceLocation[] stages = isNetherite ? NETHERITE_TSARITSA_BOW_PULL_TEXTURES : TSARITSA_BOW_PULL_TEXTURES;
+        int stageIdx = (t < 0.28F) ? 0 : (t < 0.44F ? 1 : (t < 0.65F ? 2 : 0));
+        float bowScale = (t < 0.20F) ? WindGliderRenderer.smoothStep01((t - 0.12F) / 0.08F)
+                : (t < 0.72F ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((t - 0.72F) / 0.12F));
+        float half = 0.68F * bowScale;
+
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        poseStack.translate(0.14F, 1.18F + idleLift, 0.62F);
+        // Aim bow gracefully forward-downward toward the target below (matching 8.55s..9.05s)
+        poseStack.mulPose(Axis.YP.rotationDegrees(90.0F));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(77.0F));
+
+        // PASS 1 (entityCutoutNoCull): Radiant Tsaritsa Bow pulling stages
+        VertexConsumer bowVc = buffer.getBuffer(RenderType.entityCutoutNoCull(stages[stageIdx]));
+        PoseStack.Pose p = poseStack.last();
+        WindGliderRenderer.emitWingQuad(bowVc, p,
+                -half, -half,  0.012F, 0.0F, 1.0F,
+                 half, -half,  0.012F, 1.0F, 1.0F,
+                 half,  half,  0.012F, 1.0F, 0.0F,
+                -half,  half,  0.012F, 0.0F, 0.0F,
+                0.0F, 0.0F, 1.0F);
+        WindGliderRenderer.emitWingQuad(bowVc, p,
+                -half,  half, -0.012F, 0.0F, 0.0F,
+                 half,  half, -0.012F, 1.0F, 0.0F,
+                 half, -half, -0.012F, 1.0F, 1.0F,
+                -half, -half, -0.012F, 0.0F, 1.0F,
+                0.0F, 0.0F, -1.0F);
+
+        // PASS 2 (getTranslucentNoDepthWrite): Glowing Cryo charge star & massive 4-pointed release flash (#10)
+        if (t >= 0.30F && t <= 0.78F) {
+            float flash = (t < 0.60F)
+                    ? 0.45F + 0.55F * WindGliderRenderer.smoothStep01((t - 0.30F) / 0.30F)
+                    : (t < 0.68F ? 1.85F : 1.85F * (1.0F - WindGliderRenderer.smoothStep01((t - 0.68F) / 0.10F)));
+            int aStar = Math.min(255, Math.max(20, Math.round(235.0F * Math.min(1.0F, flash))));
+            VertexConsumer starVc = buffer.getBuffer(ClientAuraRenderer.getTranslucentNoDepthWrite());
+            poseStack.pushPose();
+            poseStack.translate(-0.36F, 0.36F, 0.0F);
+            poseStack.mulPose(Axis.XP.rotationDegrees(t * 180.0F));
+            WindGliderRenderer.renderFourPointStar3D(starVc, poseStack.last().pose(),
+                    0.58F * flash, 0.12F * flash, 248, 255, 255, aStar, 125, 222, 255, Math.max(15, aStar - 30));
+            poseStack.popPose();
+        }
+        poseStack.popPose();
     }
 
     private static void renderFloatingBackSpear(
@@ -778,6 +916,10 @@ public final class TsaritsaVisualRenderer {
                 }
                 if (arc.color == 16) {
                     renderCryoPillarEruption(poseStack, bufferSource, camPos, arc, now);
+                    continue;
+                }
+                if (arc.color == 17) {
+                    renderAerialBowDiveBeam(poseStack, bufferSource, camPos, arc, now);
                     continue;
                 }
                 float totalMs = Math.max(1.0F, (float) (arc.expireTime - arc.startTime));
@@ -1295,6 +1437,87 @@ public final class TsaritsaVisualRenderer {
         poseStack.popPose();
 
         poseStack.popPose();
+    }
+
+    /**
+     * Aerial Cryo Bow Dive-Shot Beam (style 17, matching 9.05s..10.05s):
+     * Blazing diagonal Cryo Star-Arrow beam from the mid-air bow straight into the ground impact,
+     * followed by a towering vertical glacial light column and 4-pointed star flash.
+     */
+    private static void renderAerialBowDiveBeam(
+            PoseStack poseStack,
+            MultiBufferSource bufferSource,
+            Vec3 camPos,
+            ClientAuraTracker.ActiveArc arc,
+            long now
+    ) {
+        float totalMs = Math.max(1.0F, (float) (arc.expireTime - arc.startTime));
+        float prog = Mth.clamp((now - arc.startTime) / totalMs, 0.0F, 1.0F);
+        Vec3 diff = arc.end.subtract(arc.start);
+        double len = diff.length();
+        if (len < 1.0E-3D) return;
+        Vec3 dir = diff.scale(1.0D / len);
+        Vec3 startCam = arc.start.subtract(camPos);
+        Vec3 endCam = arc.end.subtract(camPos);
+
+        float reach = WindGliderRenderer.smoothStep01(prog / 0.18F);
+        float fade = (prog < 0.30F) ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((prog - 0.30F) / 0.70F);
+        int aBeam = Math.max(16, Math.round(230.0F * fade));
+        int aCore = Math.max(22, Math.round(255.0F * fade));
+
+        Vec3 tipCam = startCam.lerp(endCam, reach);
+        Vec3 worldUp = Math.abs(dir.y) < 0.92D ? new Vec3(0.0D, 1.0D, 0.0D) : new Vec3(1.0D, 0.0D, 0.0D);
+        Vec3 side = dir.cross(worldUp).normalize();
+        Vec3 perp = side.cross(dir).normalize();
+
+        // PASS 1 (RenderType.lightning): Diagonal star-arrow beam + vertical glacial impact pillar
+        VertexConsumer lightVc = bufferSource.getBuffer(RenderType.lightning());
+        Matrix4f lMat = poseStack.last().pose();
+        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, side, 0.34D * fade, 110, 214, 255, aBeam);
+        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, perp, 0.34D * fade, 110, 214, 255, aBeam);
+        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, side, 0.13D * fade, 245, 254, 255, aCore);
+        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, perp, 0.13D * fade, 245, 254, 255, aCore);
+
+        if (prog >= 0.14F) {
+            float pFade = (prog < 0.42F) ? WindGliderRenderer.smoothStep01((prog - 0.14F) / 0.12F)
+                    : 1.0F - WindGliderRenderer.smoothStep01((prog - 0.42F) / 0.58F);
+            int aCol = Math.max(14, Math.round(215.0F * pFade));
+            Vec3 colTop = endCam.add(0.0D, 11.5D, 0.0D);
+            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, colTop, endCam, new Vec3(1.0D, 0.0D, 0.0D), 0.58D * pFade, 125, 222, 255, aCol);
+            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, colTop, endCam, new Vec3(0.0D, 0.0D, 1.0D), 0.58D * pFade, 125, 222, 255, aCol);
+            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, colTop, endCam, new Vec3(0.707D, 0.0D, 0.707D), 0.24D * pFade, 245, 255, 255, Math.min(255, aCol + 35));
+        }
+
+        // PASS 2 (getTranslucentNoDepthWrite): Impact 4-pointed Cryo star burst & ground shockwave ring
+        if (prog >= 0.14F) {
+            float iu = Mth.clamp((prog - 0.14F) / 0.86F, 0.0F, 1.0F);
+            float ringFade = 1.0F - WindGliderRenderer.smoothStep01((iu - 0.25F) / 0.75F);
+            int aRing = Math.max(14, Math.round(220.0F * ringFade));
+            VertexConsumer transVc = bufferSource.getBuffer(ClientAuraRenderer.getTranslucentNoDepthWrite());
+            poseStack.pushPose();
+            poseStack.translate(endCam.x, endCam.y + 0.06F, endCam.z);
+            Matrix4f gMat = poseStack.last().pose();
+            float rOut = Mth.lerp(WindGliderRenderer.smoothStep01(iu / 0.50F), 0.65F, 4.85F);
+            float rIn = Math.max(0.15F, rOut - 0.58F);
+            int segs = 28;
+            for (int i = 0; i < segs; i++) {
+                float a0 = (float) (i * Math.PI * 2.0D / segs);
+                float a1 = (float) ((i + 1) * Math.PI * 2.0D / segs);
+                WindGliderRenderer.emitDoubleQuad(transVc, gMat,
+                        Mth.cos(a0) * rIn, 0.0F, Mth.sin(a0) * rIn,
+                        Mth.cos(a0) * rOut, 0.0F, Mth.sin(a0) * rOut,
+                        Mth.cos(a1) * rOut, 0.0F, Mth.sin(a1) * rOut,
+                        Mth.cos(a1) * rIn, 0.0F, Mth.sin(a1) * rIn,
+                        200, 246, 255, aRing);
+            }
+            poseStack.pushPose();
+            poseStack.translate(0.0F, 1.15F, 0.0F);
+            poseStack.mulPose(Axis.YP.rotationDegrees(iu * 120.0F));
+            WindGliderRenderer.renderFourPointStar3D(transVc, poseStack.last().pose(),
+                    1.15F * ringFade, 0.22F * ringFade, 248, 255, 255, aRing, 120, 218, 255, aRing);
+            poseStack.popPose();
+            poseStack.popPose();
+        }
     }
 
     private static float stepIdleFade(ClientAuraTracker.AuraDisplayData d, long nowMs) {
