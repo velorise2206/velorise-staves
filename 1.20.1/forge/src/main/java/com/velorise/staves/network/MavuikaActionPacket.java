@@ -123,9 +123,7 @@ public class MavuikaActionPacket {
                     com.velorise.staves.element.NahidaManager.handleChargedAttack(player);
                 }
             } else if (packet.action == ACTION_TSARITSA_NA) {
-                if (!com.velorise.staves.element.TsaritsaManager.tryTriggerStellarPunishment(player)) {
-                    com.velorise.staves.element.TsaritsaManager.performNormalAttack(player);
-                }
+                com.velorise.staves.element.TsaritsaManager.performNormalAttack(player);
             } else if (packet.action == ACTION_TSARITSA_CA) {
                 com.velorise.staves.element.TsaritsaManager.performChargedBowShot(player, false);
             } else if (packet.action == ACTION_TSARITSA_CA_FULL) {

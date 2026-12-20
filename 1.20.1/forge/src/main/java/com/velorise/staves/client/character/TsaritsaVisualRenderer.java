@@ -749,7 +749,7 @@ public final class TsaritsaVisualRenderer {
         int stageIdx = (t < 0.28F) ? 0 : (t < 0.44F ? 1 : (t < 0.65F ? 2 : 0));
         float bowScale = (t < 0.20F) ? WindGliderRenderer.smoothStep01((t - 0.12F) / 0.08F)
                 : (t < 0.72F ? 1.0F : 1.0F - WindGliderRenderer.smoothStep01((t - 0.72F) / 0.12F));
-        float half = 0.68F * bowScale;
+        float half = 1.02F * bowScale;
 
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
@@ -782,10 +782,10 @@ public final class TsaritsaVisualRenderer {
             int aStar = Math.min(255, Math.max(20, Math.round(235.0F * Math.min(1.0F, flash))));
             VertexConsumer starVc = buffer.getBuffer(ClientAuraRenderer.getTranslucentNoDepthWrite());
             poseStack.pushPose();
-            poseStack.translate(-0.36F, 0.36F, 0.0F);
+            poseStack.translate(-0.54F, 0.54F, 0.0F);
             poseStack.mulPose(Axis.XP.rotationDegrees(t * 180.0F));
             WindGliderRenderer.renderFourPointStar3D(starVc, poseStack.last().pose(),
-                    0.58F * flash, 0.12F * flash, 248, 255, 255, aStar, 125, 222, 255, Math.max(15, aStar - 30));
+                    0.87F * flash, 0.18F * flash, 248, 255, 255, aStar, 125, 222, 255, Math.max(15, aStar - 30));
             poseStack.popPose();
         }
         poseStack.popPose();
@@ -902,6 +902,7 @@ public final class TsaritsaVisualRenderer {
                 poseStack.translate(cx, cy, cz);
                 Matrix4f mat = poseStack.last().pose();
 
+                if (arc.color != 1) {
                 int segs = 32;
                 float rOut = radius;
                 float rRimIn = radius * 0.93F;
@@ -948,40 +949,21 @@ public final class TsaritsaVisualRenderer {
                 poseStack.popPose();
 
                 WindGliderRenderer.renderCloverCrossXZ(vc, mat, 0.0F, 0.055F, 0.0F, 0.55F, 215, 245, 255, Math.max(15, aField / 2));
+                }
 
-                // Support Burst (variant 1): Ornate Ethereal Frozen Winter Palace (curved Gothic lancet portals, rose tracery, crowned spires & snowflake mandala)
+                // Support Burst (variant 1): Ethereal Frozen Winter Palace ONLY during Ult cast (no floor rings or central star)
                 if (arc.color == 1) {
-                    float riseProg = WindGliderRenderer.smoothStep01(Mth.clamp((now - arc.startTime) / 720.0F, 0.0F, 1.0F));
+                    float riseProg = WindGliderRenderer.smoothStep01(Mth.clamp((now - arc.startTime) / 480.0F, 0.0F, 1.0F));
+                    float palaceFadeOut = Mth.clamp((arc.expireTime - now) / 520.0F, 0.0F, 1.0F);
+                    float palaceFade = Math.min(riseProg, palaceFadeOut);
                     float palaceR = radius * 0.96F;
                     float colH = 6.2F * riseProg;
                     float archApexH = 8.4F * riseProg;
-                    int aGhost = Math.max(10, Math.round(74.0F * fade * riseProg));
-                    int aRim = Math.max(16, Math.round(138.0F * fade * riseProg));
-                    int aBright = Math.max(18, Math.round(175.0F * fade * riseProg));
-                    int aVeil = Math.max(5, Math.round(28.0F * fade * riseProg));
+                    int aGhost = Math.max(8, Math.round(62.0F * palaceFade));
+                    int aRim = Math.max(12, Math.round(118.0F * palaceFade));
+                    int aBright = Math.max(14, Math.round(152.0F * palaceFade));
+                    int aVeil = Math.max(4, Math.round(24.0F * palaceFade));
                     int portals = 8;
-
-                    // Grand 6-petal Royal Frost-Rose Snowflake Mandala on the floor beneath Tsaritsa
-                    for (int s = 0; s < 6; s++) {
-                        float sa0 = (float) (s * Math.PI / 3.0D) + timeSec * 0.05F;
-                        float cs = Mth.cos(sa0), ss = Mth.sin(sa0);
-                        float pxx = -ss * 0.22F, pzz = cs * 0.22F;
-                        float petalLen = radius * 0.48F;
-                        // Diamond frost petal
-                        WindGliderRenderer.emitDoubleQuad(vc, mat,
-                                0.0F, 0.068F, 0.0F,
-                                cs * (petalLen * 0.55F) + pxx * 2.2F, 0.068F, ss * (petalLen * 0.55F) + pzz * 2.2F,
-                                cs * petalLen, 0.068F, ss * petalLen,
-                                cs * (petalLen * 0.55F) - pxx * 2.2F, 0.068F, ss * (petalLen * 0.55F) - pzz * 2.2F,
-                                185, 234, 255, Math.max(12, Math.round(105.0F * fade)));
-                        // Radial ice ray extending out to cathedral perimeter
-                        WindGliderRenderer.emitDoubleQuad(vc, mat,
-                                cs * petalLen - pxx * 0.45F, 0.064F, ss * petalLen - pzz * 0.45F,
-                                cs * petalLen + pxx * 0.45F, 0.064F, ss * petalLen + pzz * 0.45F,
-                                cs * (radius * 0.94F) + pxx * 0.20F, 0.064F, ss * (radius * 0.94F) + pzz * 0.20F,
-                                cs * (radius * 0.94F) - pxx * 0.20F, 0.064F, ss * (radius * 0.94F) - pzz * 0.20F,
-                                205, 244, 255, Math.max(10, Math.round(85.0F * fade)));
-                    }
 
                     // 8 Ornate Tall Gothic Lancet Cathedral Portals around the arena
                     for (int pIdx = 0; pIdx < portals; pIdx++) {
@@ -1703,19 +1685,19 @@ public final class TsaritsaVisualRenderer {
         // PASS 1 (RenderType.lightning): Diagonal star-arrow beam + vertical glacial impact pillar
         VertexConsumer lightVc = bufferSource.getBuffer(RenderType.lightning());
         Matrix4f lMat = poseStack.last().pose();
-        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, side, 0.34D * fade, 110, 214, 255, aBeam);
-        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, perp, 0.34D * fade, 110, 214, 255, aBeam);
-        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, side, 0.13D * fade, 245, 254, 255, aCore);
-        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, perp, 0.13D * fade, 245, 254, 255, aCore);
+        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, side, 0.51D * fade, 110, 214, 255, aBeam);
+        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, perp, 0.51D * fade, 110, 214, 255, aBeam);
+        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, side, 0.20D * fade, 245, 254, 255, aCore);
+        ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, startCam, tipCam, perp, 0.20D * fade, 245, 254, 255, aCore);
 
         if (prog >= 0.14F) {
             float pFade = (prog < 0.42F) ? WindGliderRenderer.smoothStep01((prog - 0.14F) / 0.12F)
                     : 1.0F - WindGliderRenderer.smoothStep01((prog - 0.42F) / 0.58F);
             int aCol = Math.max(14, Math.round(215.0F * pFade));
-            Vec3 colTop = endCam.add(0.0D, 11.5D, 0.0D);
-            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, colTop, endCam, new Vec3(1.0D, 0.0D, 0.0D), 0.58D * pFade, 125, 222, 255, aCol);
-            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, colTop, endCam, new Vec3(0.0D, 0.0D, 1.0D), 0.58D * pFade, 125, 222, 255, aCol);
-            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, colTop, endCam, new Vec3(0.707D, 0.0D, 0.707D), 0.24D * pFade, 245, 255, 255, Math.min(255, aCol + 35));
+            Vec3 colTop = endCam.add(0.0D, 17.25D, 0.0D);
+            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, colTop, endCam, new Vec3(1.0D, 0.0D, 0.0D), 0.87D * pFade, 125, 222, 255, aCol);
+            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, colTop, endCam, new Vec3(0.0D, 0.0D, 1.0D), 0.87D * pFade, 125, 222, 255, aCol);
+            ElementalReactionBadgeRenderer.drawQuadRibbon(lightVc, lMat, colTop, endCam, new Vec3(0.707D, 0.0D, 0.707D), 0.36D * pFade, 245, 255, 255, Math.min(255, aCol + 35));
         }
 
         // PASS 2 (getTranslucentNoDepthWrite): Impact 4-pointed Cryo star burst & ground shockwave ring
@@ -1727,8 +1709,8 @@ public final class TsaritsaVisualRenderer {
             poseStack.pushPose();
             poseStack.translate(endCam.x, endCam.y + 0.06F, endCam.z);
             Matrix4f gMat = poseStack.last().pose();
-            float rOut = Mth.lerp(WindGliderRenderer.smoothStep01(iu / 0.50F), 0.65F, 4.85F);
-            float rIn = Math.max(0.15F, rOut - 0.58F);
+            float rOut = Mth.lerp(WindGliderRenderer.smoothStep01(iu / 0.50F), 0.98F, 7.25F);
+            float rIn = Math.max(0.20F, rOut - 0.87F);
             int segs = 28;
             for (int i = 0; i < segs; i++) {
                 float a0 = (float) (i * Math.PI * 2.0D / segs);
@@ -1741,10 +1723,10 @@ public final class TsaritsaVisualRenderer {
                         200, 246, 255, aRing);
             }
             poseStack.pushPose();
-            poseStack.translate(0.0F, 1.15F, 0.0F);
+            poseStack.translate(0.0F, 1.72F, 0.0F);
             poseStack.mulPose(Axis.YP.rotationDegrees(iu * 120.0F));
             WindGliderRenderer.renderFourPointStar3D(transVc, poseStack.last().pose(),
-                    1.15F * ringFade, 0.22F * ringFade, 248, 255, 255, aRing, 120, 218, 255, aRing);
+                    1.72F * ringFade, 0.33F * ringFade, 248, 255, 255, aRing, 120, 218, 255, aRing);
             poseStack.popPose();
             poseStack.popPose();
         }

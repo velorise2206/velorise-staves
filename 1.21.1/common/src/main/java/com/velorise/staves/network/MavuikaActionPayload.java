@@ -121,9 +121,7 @@ public record MavuikaActionPayload(byte action) implements CustomPacketPayload {
                 com.velorise.staves.element.NahidaManager.handleChargedAttack(player);
             }
         } else if (action == ACTION_TSARITSA_NA) {
-            if (!com.velorise.staves.element.TsaritsaManager.tryTriggerStellarPunishment(player)) {
-                com.velorise.staves.element.TsaritsaManager.performNormalAttack(player);
-            }
+            com.velorise.staves.element.TsaritsaManager.performNormalAttack(player);
         } else if (action == ACTION_TSARITSA_CA) {
             com.velorise.staves.element.TsaritsaManager.performChargedBowShot(player, false);
         } else if (action == ACTION_TSARITSA_CA_FULL) {

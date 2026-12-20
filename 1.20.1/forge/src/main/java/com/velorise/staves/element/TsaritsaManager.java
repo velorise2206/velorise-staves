@@ -797,7 +797,11 @@ public final class TsaritsaManager {
         // In Spear Stance (DPS mode), Tap Right-Click performs the Aerial Cryo Bow Dive-Shot (7s-10s)!
         // (Hold Right-Click still exits Spear Stance back to Bow mode.)
         if (isSpearStanceActive(player)) {
-            performAerialSpearBowShot(player, level, state, now, false);
+            boolean usePunishment = now < state.dpsSealUntilTick && state.punishmentCharges > 0;
+            if (usePunishment) {
+                state.punishmentCharges--;
+            }
+            performAerialSpearBowShot(player, level, state, now, usePunishment);
             return;
         }
 
@@ -882,8 +886,9 @@ public final class TsaritsaManager {
 
         boolean spearMode = isSpearStanceActive(player);
         if (!spearMode) {
-            // Variant 1: Support Burst (Benevolent Blessing — Radial Frost Wind Push + Ethereal Frozen Winter Palace)
+            // Variant 1: Support Burst (Benevolent Blessing — Ethereal Winter Palace shown ONLY during cast + Radial Frost Wind Push)
             ModNetwork.sendStaffAnimation(player, ClientAuraTracker.ANIM_TSARITSA_BURST_SUPPORT);
+            ModNetwork.sendTsaritsaPolarField(level, player.position(), 10.0D, 42, 1);
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.25F, 1.35F);
 
@@ -902,7 +907,7 @@ public final class TsaritsaManager {
                         55, 4.2D, 1.2D, 4.2D, 0.09D);
             });
 
-            // Tick 24 (1.2s): Ethereal Frozen Winter Palace materializes smoothly out of the frost wind
+            // Tick 24 (1.2s): Activate Support Burst buffs cleanly (no persistent ground/palace model left behind after Ult)
             ArchonUltiManager.scheduleBurstAction(player, 24, () -> {
                 if (!player.isAlive() || !(player.level() instanceof ServerLevel sl)) return;
                 com.velorise.staves.advancement.ModAdvancements.trigger(player, com.velorise.staves.advancement.ModAdvancements.EVENT_NO_LOVE_LEFT);
@@ -914,7 +919,6 @@ public final class TsaritsaManager {
                 state.supportSealUntilTick = eruptNow + 160L; // 8.0s Seal, shortened by Stellar Reactions
                 state.supportUnsealReady = true;
 
-                ModNetwork.sendTsaritsaPolarField(sl, state.supportDomeCenter, 10.0D, SUPPORT_BURST_DURATION_TICKS, 1);
                 syncStateToClients(player, state, eruptNow);
 
                 sl.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 2.2D, player.getZ(),
@@ -1046,10 +1050,10 @@ public final class TsaritsaManager {
         ModNetwork.sendStaffAnimation(player, ClientAuraTracker.ANIM_TSARITSA_PUNISHMENT);
         syncStateToClients(player, state, now);
 
-        // Crisp acrobatic upward hop + icy chime as Tsaritsa leaps and draws the Cryo Bow
+        // Crisp acrobatic upward hop + mid-air hang so Tsaritsa stays airborne right through the tick-14 release!
         if (player.onGround()) {
             Vec3 curVel = player.getDeltaMovement();
-            player.setDeltaMovement(curVel.x * 0.6D, 0.42D, curVel.z * 0.6D);
+            player.setDeltaMovement(curVel.x * 0.55D, 0.52D, curVel.z * 0.55D);
             player.hurtMarked = true;
             player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
         }
@@ -1059,23 +1063,35 @@ public final class TsaritsaManager {
         level.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
                 SoundEvents.CROSSBOW_LOADING_START, SoundSource.PLAYERS, 0.9F, 1.25F);
         level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.1D, player.getZ(),
-                18, 0.55D, 0.45D, 0.55D, 0.04D);
+                24, 0.75D, 0.55D, 0.75D, 0.04D);
 
-        // Release the colossal downward Cryo Star-Arrow at tick 14 (700ms = exact mid-air bow release!)
+        // Tick 7 (350ms): Brief mid-air apex hang while drawing the radiant Cryo Bow downward
+        ArchonUltiManager.scheduleBurstAction(player, 7, () -> {
+            if (!player.isAlive()) return;
+            Vec3 v = player.getDeltaMovement();
+            if (v.y < 0.08D) {
+                player.setDeltaMovement(v.x * 0.6D, 0.14D, v.z * 0.6D);
+                player.hurtMarked = true;
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
+            }
+            player.fallDistance = 0.0F;
+        });
+
+        // Tick 14 (700ms, t = 0.61): Release the 1.5x colossal downward Cryo Star-Arrow beam
         ArchonUltiManager.scheduleBurstAction(player, 14, () -> {
             if (!player.isAlive() || !(player.level() instanceof ServerLevel sl)) return;
             player.fallDistance = 0.0F;
             Vec3 eye = player.getEyePosition().add(0.0D, 1.1D, 0.0D);
             Vec3 look = player.getLookAngle().normalize();
-            LivingEntity target = raycastTarget(sl, player, eye, look, 20.0D);
-            Vec3 strikePos;
+            LivingEntity target = raycastTarget(sl, player, eye, look, 22.0D);
+            final Vec3 strikePos;
             if (target != null) {
                 strikePos = target.position();
             } else {
                 Vec3 horizLook = new Vec3(look.x, 0.0D, look.z);
                 if (horizLook.lengthSqr() < 1.0E-4D) horizLook = Vec3.directionFromRotation(0.0F, player.getYRot());
                 else horizLook = horizLook.normalize();
-                Vec3 aimXZ = player.position().add(horizLook.scale(6.0D));
+                Vec3 aimXZ = player.position().add(horizLook.scale(6.5D));
                 BlockHitResult hit = sl.clip(new ClipContext(
                         new Vec3(aimXZ.x, player.getY() + 4.0D, aimXZ.z),
                         new Vec3(aimXZ.x, player.getY() - 10.0D, aimXZ.z),
@@ -1084,37 +1100,45 @@ public final class TsaritsaManager {
                 strikePos = hit.getType() != HitResult.Type.MISS ? hit.getLocation() : aimXZ;
             }
 
-            Vec3 bowOrigin = player.getEyePosition().add(look.scale(0.85D)).add(0.0D, 1.15D, 0.0D);
-            // Style 17: Blazing downward Cryo Star-Arrow Beam + vertical glacial light column
-            ModNetwork.sendCryoArrow(sl, bowOrigin, strikePos, 20, 17);
-            // Style 16: Massive Ground Cryo Ice-Spike Pillar Eruption at impact
-            ModNetwork.sendCryoArrow(sl, strikePos, strikePos.add(0.0D, state.netherite ? 4.3D : 3.7D, 0.0D), 22, 16);
-
-            sl.sendParticles(ParticleTypes.SNOWFLAKE, strikePos.x, strikePos.y + 0.6D, strikePos.z,
-                    55, 2.4D, 1.0D, 2.4D, 0.08D);
-            sl.sendParticles(ParticleTypes.END_ROD, strikePos.x, strikePos.y + 1.2D, strikePos.z,
-                    30, 1.8D, 1.4D, 1.8D, 0.05D);
+            Vec3 bowOrigin = player.getEyePosition().add(look.scale(0.95D)).add(0.0D, 1.15D, 0.0D);
+            // Style 17: 1.5x Blazing downward Cryo Star-Arrow Beam + vertical glacial light column (reaches ground at +3t)
+            ModNetwork.sendCryoArrow(sl, bowOrigin, strikePos, 22, 17);
             sl.playSound(null, player.getX(), player.getY() + 1.5D, player.getZ(),
-                    SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.1F, 1.35F);
-            sl.playSound(null, strikePos.x, strikePos.y, strikePos.z,
-                    SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.15F, 1.30F);
-            sl.playSound(null, strikePos.x, strikePos.y, strikePos.z,
-                    SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.1F, 0.90F);
+                    SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.2F, 1.25F);
 
-            float mult = isStellarPunishment
-                    ? (state.netherite ? 2.25F : 1.95F)
-                    : (state.netherite ? 1.90F : 1.65F);
-            float strikeDmg = (float) StavesConfig.getDamage(ArcaneStaffItem.Kind.TSARITSA_BOW) * mult;
-            AABB box = new AABB(strikePos.x - 4.5D, strikePos.y - 2.0D, strikePos.z - 4.5D,
-                    strikePos.x + 4.5D, strikePos.y + 3.5D, strikePos.z + 4.5D);
-            List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
-                    e -> e != player && e.isAlive() && isValidCombatTarget(player, e));
-            for (LivingEntity victim : victims) {
-                float finalDmg = applyStellarAndCrownMultipliers(player, victim, Element.CRYO, strikeDmg);
-                victim.invulnerableTime = 0;
-                ElementalGaugeManager.applyElement(victim, Element.CRYO, player, finalDmg, 1.5F);
-            }
-            checkEndCrystalsNear(sl, strikePos, 4.5D, player);
+            // Tick 17 (850ms = exact frame the downward beam hits the ground!): 1.5x Ice-Spike Eruption + AoE Damage
+            ArchonUltiManager.scheduleBurstAction(player, 3, () -> {
+                if (!player.isAlive() || !(player.level() instanceof ServerLevel slHit)) return;
+                player.fallDistance = 0.0F;
+                // Style 16: 1.5x Massive Ground Cryo Ice-Spike Pillar Eruption
+                ModNetwork.sendCryoArrow(slHit, strikePos, strikePos.add(0.0D, state.netherite ? 6.45D : 5.55D, 0.0D), 24, 16);
+
+                slHit.sendParticles(ParticleTypes.SNOWFLAKE, strikePos.x, strikePos.y + 0.8D, strikePos.z,
+                        80, 3.6D, 1.4D, 3.6D, 0.09D);
+                slHit.sendParticles(ParticleTypes.END_ROD, strikePos.x, strikePos.y + 1.6D, strikePos.z,
+                        45, 2.7D, 1.9D, 2.7D, 0.06D);
+                slHit.playSound(null, strikePos.x, strikePos.y, strikePos.z,
+                        SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 1.25F, 1.25F);
+                slHit.playSound(null, strikePos.x, strikePos.y, strikePos.z,
+                        SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.85F);
+
+                float mult = isStellarPunishment
+                        ? (state.netherite ? 2.25F : 1.95F)
+                        : (state.netherite ? 1.90F : 1.65F);
+                float strikeDmg = (float) StavesConfig.getDamage(ArcaneStaffItem.Kind.TSARITSA_BOW) * mult;
+                double aoeR = 6.75D; // 1.5x scaled AoE hitbox
+                AABB box = new AABB(strikePos.x - aoeR, strikePos.y - 2.2D, strikePos.z - aoeR,
+                        strikePos.x + aoeR, strikePos.y + 4.5D, strikePos.z + aoeR);
+                List<LivingEntity> victims = slHit.getEntitiesOfClass(LivingEntity.class, box,
+                        e -> e != player && e.isAlive() && isValidCombatTarget(player, e)
+                                && e.position().subtract(strikePos).horizontalDistanceSqr() <= aoeR * aoeR);
+                for (LivingEntity victim : victims) {
+                    float finalDmg = applyStellarAndCrownMultipliers(player, victim, Element.CRYO, strikeDmg);
+                    victim.invulnerableTime = 0;
+                    ElementalGaugeManager.applyElement(victim, Element.CRYO, player, finalDmg, 1.5F);
+                }
+                checkEndCrystalsNear(slHit, strikePos, aoeR, player);
+            });
         });
     }
 
