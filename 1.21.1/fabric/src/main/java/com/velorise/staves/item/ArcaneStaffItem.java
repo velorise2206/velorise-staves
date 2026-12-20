@@ -642,7 +642,18 @@ public final class ArcaneStaffItem extends Item {
         if (this.kind == Kind.OMNI) {
             Element activeElem = getOmniActiveElement(stack);
             if (activeElem == Element.HYDRO && isOmniTridentAbsorbed(stack)) {
-                if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
+                if (kind == Kind.TSARITSA_BOW || kind == Kind.TSARITSA_SPEAR) {
+            if (level.isClientSide()) {
+                if (com.velorise.staves.client.ClientAuraTracker.isTsaritsaSpearStance(player.getId())) {
+                    return InteractionResultHolder.sidedSuccess(stack, true);
+                }
+            } else if (player instanceof ServerPlayer sp && com.velorise.staves.element.TsaritsaManager.isSpearStanceActive(sp)) {
+                com.velorise.staves.element.TsaritsaManager.performTapE(sp);
+                hurtStaffAndCheckBreak(stack, 1, sp, hand);
+                return InteractionResultHolder.sidedSuccess(stack, false);
+            }
+        }
+        if (player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
                 if (level.isClientSide()) return InteractionResultHolder.sidedSuccess(stack, true);
                 if (player instanceof ServerPlayer sp && shootOmniTrident(sp, stack, this.isNetherite)) {
                     hurtStaffAndCheckBreak(stack, 1, sp, hand);
@@ -681,7 +692,8 @@ public final class ArcaneStaffItem extends Item {
             }
         }
         if ((kind == Kind.TSARITSA_BOW || kind == Kind.TSARITSA_SPEAR) && level.isClientSide()
-                && com.velorise.staves.client.ClientAuraTracker.localTsaritsaHoldELocked) {
+                && com.velorise.staves.client.ClientAuraTracker.localTsaritsaHoldELocked
+                && !com.velorise.staves.client.ClientAuraTracker.isTsaritsaSpearStance(player.getId())) {
             return InteractionResultHolder.fail(stack);
         }
         if (kind == Kind.THOUSAND_BLAZING_SUNS) {
